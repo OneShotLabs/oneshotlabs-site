@@ -9,6 +9,7 @@ const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 const published = [
   'the-turn',
   'the-fabric',
+  'meet-the-moment',
   'the-intelligence-inside-your-business',
   'luck-by-design',
   'taking-an-idea-further-with-ai',

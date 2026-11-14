@@ -300,6 +300,12 @@ status = 200
 force = false
 
 [[redirects]]
+from = "/musings/meet-the-moment"
+to = "/musings/meet-the-moment/index.html"
+status = 200
+force = false
+
+[[redirects]]
 from = "/musings/luck-by-design"
 to = "/musings/luck-by-design/index.html"
 status = 200
