@@ -1,7 +1,6 @@
 # Asset provenance
 
-the-book.png: created with the built-in image-generation tool for this feature, using the user's attached three-panel “The Card” image as a reference. Original output: exec-fbaf50e7-b441-4eda-8a97-c1ce5dac0d2a.png. The image depicts an imagined vintage sportsbook, not an actual venue.
-
-Prompt: Create a single cinematic editorial website background photograph inspired by the SECOND panel 'The Book' of the attached reference. Wide landscape 1536x1024 or wider. This is only the background artwork, absolutely NO title, words, logos, watermarks, interface, labels, or legible text. An intimate vintage American sportsbook after hours, dark midnight navy felt desk across the foreground, beautifully tactile worn brown leather American football occupying the bottom right corner, aged ivory betting line sheets loosely stacked in dark walnut pigeonholes on the right behind it, restrained antique brass accents. Left 65% and upper center is extremely dark nearly black navy negative space, a softly lit empty wall, suitable for a large cream editorial heading overlay. Warm grazing light from right reveals leather grain and paper edges, natural photographic shallow depth of field, subtle film grain, refined 35mm still-life photography, rich navy and tobacco brown, sophisticated magazine feature, no casino neon. Objects concentrated on far right third. Do not reproduce screenshot framing or any text from reference. No persons. Produce a clean full-bleed master.
-
-BodoniModa.ttf and SourceSans3-Regular.ttf: copied from the canonical OneShotLens site's existing assets/musings directory. Brand mark: existing SVG markup from The Fabric article; retained as code, not regenerated.
+glide/*.webp, the-lounge.jpg, wall-hold.jpg: the OneShotLines sportsbook glide plate (Higgsfield MiniMax H3, take glide-B) and its held wall frame, built for The Lines on /ai (AI-The-Lines prototype, lines/plate). An imagined OSL-branded sportsbook, not a real venue.
+wall.json: the 25 screen quads tracked on the held frame (tracking/wall-layout.py), rounded.
+lockup.svg: the OneShotLines lockup from AI-The-Lines/lines/brand.
+Fonts: the canonical site's /assets/musings fonts. Screen figures are taken only from the essay text.

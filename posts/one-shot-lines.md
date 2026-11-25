@@ -4,10 +4,10 @@ date: 2026-11-25
 tags: [ai, agentic-ai, experimentation]
 collection: Evolutions
 excerpt: An applied experiment in sports wagering and agentic AI: modeling an edge, automating a publication and grading the results in public.
-cover: /assets/one-shot-lines-feature/the-book.jpg
-coverAlt: A vintage sportsbook desk after hours, navy felt, ivory line sheets and a worn leather football
+cover: /assets/one-shot-lines-feature/the-lounge.jpg
+coverAlt: The OneShotLines sportsbook lounge: navy velvet chairs, candlelit brass tables and a wall of dark screens
 dropCap: false
-socialImage: /assets/one-shot-lines-feature/the-book.jpg
+socialImage: /assets/one-shot-lines-feature/the-lounge.jpg
 socialAlt: OneShotLines, an applied experiment in sports wagering and agentic AI
 socialDescription: An applied experiment in sports wagering and agentic AI: modeling an edge, automating a publication and grading the results in public.
 ---
