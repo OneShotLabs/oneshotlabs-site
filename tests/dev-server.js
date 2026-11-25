@@ -28,6 +28,8 @@ const routes = new Map([
   ['/photography', 'photography.html'],
   ['/musings/the-fabric', 'musings/the-fabric/index.html'],
   ['/musings/the-fabric/', 'musings/the-fabric/index.html'],
+  ['/musings/one-shot-lines', 'musings/one-shot-lines/index.html'],
+  ['/musings/one-shot-lines/', 'musings/one-shot-lines/index.html'],
   ['/musings/the-intelligence-inside-your-business', 'musings/the-intelligence-inside-your-business/index.html'],
   ['/musings/ai-has-a-branding-problem', 'musings/ai-has-a-branding-problem/index.html'],
   ['/musings/systems-thinkers-netflix', 'musings/systems-thinkers-netflix/index.html'],

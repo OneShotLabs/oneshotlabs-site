@@ -360,6 +360,12 @@ status = 200
 force = false
 
 [[redirects]]
+from = "/musings/one-shot-lines"
+to = "/musings/one-shot-lines/index.html"
+status = 200
+force = false
+
+[[redirects]]
 from = "/musings/:slug"
 to = "/post.html?slug=:slug"
 status = 200
