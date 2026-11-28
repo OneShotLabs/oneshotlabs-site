@@ -49,7 +49,8 @@ html:not(.book-ready) .veil{--veil:.55}
 .role-crawl .led{flex-direction:row;justify-content:flex-start;overflow:hidden;color:var(--led-gold);letter-spacing:.18em}
 .crawl{display:inline-block;white-space:nowrap;animation:crawl 30s linear infinite;animation-delay:var(--d,0s)}
 @keyframes crawl{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-.role-card .led{align-items:center;text-align:center}
+.role-card .led{align-items:center;text-align:center;transition:opacity .6s ease}
+.at-hero .role-card .led{opacity:0}
 .role-card .led .b{font-family:Bodoni,Georgia,serif;text-transform:none;font-weight:400;letter-spacing:-.04em;font-size:5.4em;color:#fff7e6}
 .led.flip{animation:flip .42s cubic-bezier(.16,1,.3,1) both}
 @keyframes flip{0%{opacity:.15;transform:translateY(.12em);filter:blur(1px)}100%{opacity:1;transform:none;filter:none}}
@@ -127,3 +128,4 @@ footer a{text-decoration:none}
  footer>span{display:none}.motion-toggle{right:12px;bottom:12px}
 }
 @media(prefers-reduced-motion:reduce){.outro a,.prose p,.screen,.spill{transition:none}}
+html:not(.book-ready) .motion-toggle{display:none}

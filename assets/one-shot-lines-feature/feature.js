@@ -182,7 +182,7 @@ function update(now){
 function tick(now){frame=0;update(now);if(!paused&&!document.hidden)frame=requestAnimationFrame(tick);}
 function request(){if(!frame&&!document.hidden){if(paused){update(performance.now());return;}last=performance.now();frame=requestAnimationFrame(tick);}}
 function onScroll(){
-  tgt.y=scrollY/Math.max(1,H);setVar('--progress',clamp(scrollY/Math.max(1,root.scrollHeight-H)));
+  tgt.y=scrollY/Math.max(1,H);root.classList.toggle('at-hero',tgt.y<.7);setVar('--progress',clamp(scrollY/Math.max(1,root.scrollHeight-H)));
   const b=readingBeat();setBeat(b<0?0:b);request();
 }
 function motion(){
