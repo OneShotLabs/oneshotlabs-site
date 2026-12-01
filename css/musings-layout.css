@@ -156,3 +156,21 @@ main.ml .about{margin-top:20px}
   main.ml header.ml-head::before{--l:18px}
   main.ml .ml-head-title .ml-head-rule{display:none}
 }
+
+/* v18 · OneShotLines card: live records on the cover's three screens (js/musings-live-card.js).
+   Same face, colours and layout as the essay's live screens; moves with the cover's hover zoom. */
+@font-face{font-family:'Barlow Condensed';font-weight:600;font-display:swap;src:url(/assets/musings/BarlowCondensed-SemiBold.woff) format('woff')}
+.olc{position:absolute;inset:0;overflow:hidden;pointer-events:none;visibility:hidden;transition:transform 3s cubic-bezier(.16,1,.3,1)}
+.olc.is-ready{visibility:visible}
+.evolution-cover:hover>.olc,.evolution-cover:focus-visible>.olc{transform:scale(1.025)}
+@media (prefers-reduced-motion:reduce){.olc{transition:none}.evolution-cover:hover>.olc{transform:none}}
+.olc-layer{position:absolute;left:0;top:0;width:1500px;height:1000px;transform-origin:0 0}
+.olc-scr{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;backface-visibility:hidden}
+.olc-led{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:0 .9em;color:#fff3d6;font-family:'Barlow Condensed','Source Sans 3',Arial,sans-serif;font-weight:600;font-variant-numeric:tabular-nums;text-transform:uppercase;letter-spacing:.06em;line-height:1.05;text-shadow:0 0 .35em currentColor}
+.olc-led>span{width:max-content;white-space:nowrap}
+.olc-led .k{font-size:1em;color:#7fe8d8;letter-spacing:.18em;display:flex;align-items:center;gap:.5em}
+.olc-led .b{font-size:3.3em;letter-spacing:.01em;margin:.12em 0 .06em}
+.olc-led .s{font-size:.95em;color:#c9d4e2;letter-spacing:.12em}
+.olc-led .pip{display:inline-block;width:.55em;height:.55em;border-radius:50%;background:#7fe8d8;box-shadow:0 0 .6em #7fe8d8}
+/* Match the photographed screens: a touch dimmer and softer than raw type (a grid overlay moirés at card size). */
+.olc-led{opacity:.84;filter:blur(.6px)}
