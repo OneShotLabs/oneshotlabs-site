@@ -309,3 +309,7 @@ html:not(.book-ready) .motion-toggle{display:none}
 
 /* One-sentence wagering disclaimer under the colophon links. */
 .colophon .disclaimer{max-width:34em;margin:30px auto 0;font:400 12.5px/1.6 Source,Arial,sans-serif;letter-spacing:.01em;color:#b9b3a6;text-align:center;opacity:.85}
+/* 2026-12-01: Peek wall is desktop-only. On phones and touch devices it did not work reliably,
+   so the transom's control and the HUD pill are removed there; the transom keeps the beat's datum. */
+.tr-peek{display:none!important}
+@media (pointer:coarse),(max-width:699px){.book-hud .peek-btn,.peek-return{display:none!important}}
