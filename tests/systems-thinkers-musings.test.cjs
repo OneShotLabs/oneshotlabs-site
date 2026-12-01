@@ -52,8 +52,8 @@ assert.match(shell, /rel="canonical" href="https:\/\/oneshotlens\.com\/musings\/
 
 const index = read('musings.html');
 assert.match(index, /id="view-finder"/);
-assert.match(index, /class="story view-finder-story" id="view-finder"/);
-assert.match(index, /View Finder · Edition 001/);
+assert.match(index, /class="story ml-series" id="view-finder"/);
+assert.match(index, /View Finder · A series · Edition 001/);
 assert.ok(index.indexOf('id="studio"') < index.indexOf('id="view-finder"'));
 assert.ok(index.indexOf('id="view-finder"') < index.indexOf('/musings/systems-thinkers-netflix'));
 

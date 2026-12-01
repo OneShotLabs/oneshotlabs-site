@@ -26,12 +26,12 @@ html:not(.book-ready) .cam>.plate,html:not(.book-ready) .motes{display:none}
 html:not(.book-ready) .veil{--veil:.55}
 
 /* LED screens, mapped onto the plate's bezels by matrix3d. */
-.screen{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;background:#02050b;opacity:.04;transition:opacity .5s ease;backface-visibility:hidden}
-.screen.on{opacity:1;animation:power .7s steps(1,end) both}
-@keyframes power{0%{filter:brightness(2.4) saturate(.2)}12%{filter:brightness(.2)}22%{filter:brightness(1.6)}34%{filter:brightness(.7)}100%{filter:none}}
+.screen{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;background:#02050b;opacity:.04;transition:opacity .35s ease;backface-visibility:hidden}
+.screen.on{opacity:1;animation:power .45s ease-out both}
+@keyframes power{0%{filter:brightness(1.15)}100%{filter:none}}
 .screen::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,#1b3a7a40,transparent 70%),linear-gradient(#0a1830,#030812);z-index:0}
 .screen::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;background:radial-gradient(circle,transparent 52%,#000a 62%) 0 0/4px 4px,repeating-linear-gradient(0deg,#ffffff07 0 1px,transparent 1px 4px),linear-gradient(115deg,#ffffff12,transparent 38%)}
-.led{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;justify-content:center;padding:0 .9em;color:var(--led-ivory);font-family:Source,Arial,sans-serif;font-weight:600;font-variant-numeric:tabular-nums;text-transform:uppercase;letter-spacing:.06em;line-height:1.05;text-shadow:0 0 .35em currentColor}
+.led{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;justify-content:center;padding:0 .9em;color:var(--led-ivory);font-family:var(--osl-font-data,'Barlow Condensed'),Source,Arial,sans-serif;font-weight:600;font-variant-numeric:tabular-nums;text-transform:uppercase;letter-spacing:.06em;line-height:1.05;text-shadow:0 0 .35em currentColor}
 .led .k{font-size:1em;color:var(--led-gold);letter-spacing:.16em;white-space:nowrap}
 .led .b{font-size:3.9em;letter-spacing:-.01em;margin:.12em 0 .06em;white-space:nowrap}
 .led .s{font-size:1.05em;color:#b9c4d6;letter-spacing:.12em;white-space:nowrap}
@@ -50,7 +50,6 @@ html:not(.book-ready) .veil{--veil:.55}
 .crawl{display:inline-block;white-space:nowrap;animation:crawl 30s linear infinite;animation-delay:var(--d,0s)}
 @keyframes crawl{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 .role-card .led{align-items:center;text-align:center;transition:opacity .6s ease}
-.at-hero .role-card .led{opacity:0}
 .role-card .led .b{font-family:Bodoni,Georgia,serif;text-transform:none;font-weight:400;letter-spacing:-.04em;font-size:5.4em;color:#fff7e6}
 .led.flip{animation:flip .42s cubic-bezier(.16,1,.3,1) both}
 @keyframes flip{0%{opacity:.15;transform:translateY(.12em);filter:blur(1px)}100%{opacity:1;transform:none;filter:none}}
@@ -91,7 +90,7 @@ html:not(.book-ready) .veil{--veil:.55}
 
 /* ---------- The reading glass ---------- */
 #article{padding:52vh 0 40px}
-.glass{position:relative;width:min(800px,calc(100% - 40px));margin:0 auto;padding:78px 60px 14px;background:linear-gradient(180deg,#0b1626a8,#0a1524d6 260px,#0a1524e0);-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);border:1px solid #c5a0592b;box-shadow:0 60px 140px #01040acc,inset 0 1px 0 #ffffff14,inset 0 0 0 1px #ffffff05}
+.glass{position:relative;width:min(800px,calc(100% - 40px));margin:0 auto;padding:78px 60px 14px;background:linear-gradient(180deg,#0b1626c4,#0a1524db 260px,#0a1524e0);-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);border:1px solid #c5a0592b;box-shadow:0 60px 140px #01040acc,inset 0 1px 0 #ffffff14,inset 0 0 0 1px #ffffff05}
 .glass::before{content:"";position:absolute;inset:-1px -1px auto;height:220px;background:linear-gradient(180deg,var(--spill-c),transparent);opacity:calc(var(--spill-o) * var(--lit,0) * .55);mix-blend-mode:screen;transition:opacity 1.2s ease;pointer-events:none}
 .glass::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.05;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E")}
 .glass>*{position:relative;z-index:1}
@@ -122,10 +121,191 @@ footer a{text-decoration:none}
  .hero h1{font-size:clamp(38px,11vw,64px)}.hero-copy>p{font-size:18px}
  .hero-foot{bottom:72px;left:6%;right:6%}.hero-foot>span,.hero-foot a{letter-spacing:.08em}.hero-foot a span{margin-left:12px}
  #article{padding-top:40vh}
- .glass{width:calc(100% - 20px);padding:52px 22px 6px;background:linear-gradient(180deg,#0b1626b0,#0a1524d4 200px,#0a1524d9);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3)}
+ .glass{width:calc(100% - 20px);padding:52px 22px 6px;background:linear-gradient(180deg,#0b1626c8,#0a1524db 200px,#0a1524de);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3)}
  .prose{font-size:18px}.prose p:first-child{font-size:20px}.prose p{margin-bottom:30px}
  .outro{margin:44px 0 40px;gap:24px}.outro>a:first-child{font-size:11px;padding:16px 18px;gap:16px}
  footer>span{display:none}.motion-toggle{right:12px;bottom:12px}
 }
 @media(prefers-reduced-motion:reduce){.outro a,.prose p,.screen,.spill{transition:none}}
 html:not(.book-ready) .motion-toggle{display:none}
+
+/* ==========================================================================
+   Elevate (2026-11-28). Shared tokens come from /assets/osl/osl-room-tokens.css.
+   ========================================================================== */
+
+/* Screen grammar: Barlow Condensed, a touch wider tracking at display sizes. */
+.led .b{letter-spacing:.01em}
+.led .k{letter-spacing:.18em}
+/* Result semantics, shared with Build A: win = navy chip with cream type,
+   miss = claret outline, gold = the Best Bet / Vegas ring colour. The story's
+   figures keep their own words; only the treatment changes. */
+.led[data-tone=win] .b{color:var(--led-ivory)}
+.led[data-tone=win] .s{align-self:flex-start;background:var(--osl-brand-navy,#1d2f4e);color:var(--osl-paper,#fffdf8);border:.06em solid rgb(127 232 216/.45);padding:.18em .45em .2em;text-shadow:none}
+.role-card .led[data-tone] .s{align-self:center}
+.led[data-tone=miss] .b{color:var(--osl-led-claret-text,#e58d78)}
+.led[data-tone=miss] .s{align-self:flex-start;color:var(--osl-led-claret-text,#e58d78);border:.06em solid var(--osl-led-claret,#9e4a36);background:rgb(158 74 54/.14);padding:.18em .45em .2em}
+.led[data-tone=gold] .s{align-self:flex-start;color:var(--led-gold);border:.06em solid rgb(241 196 106/.7);padding:.18em .45em .2em}
+.role-card .led[data-tone=gold] .b{color:#ffe7b0}
+
+/* The live season board (far right): cool, cyan-pipped, never warm like the story. */
+.screen.live::before{background:radial-gradient(ellipse at 50% 0%,#1d5a6a38,transparent 70%),linear-gradient(#081a24,#030a10)}
+.screen.live .led{border-top:.12em solid rgb(127 232 216/.55)}
+.screen.live .led .k{color:var(--led-cyan);display:flex;align-items:center;gap:.5em}
+.screen.live .led .b{font-size:3.3em}
+.screen.live .led .s{color:#c9d4e2;font-size:.95em}
+.led .pip{display:inline-block;width:.55em;height:.55em;border-radius:50%;background:var(--led-cyan);box-shadow:0 0 .6em var(--led-cyan)}
+
+/* Link-to-wall resonance: the screen a linked phrase points to rings and brightens. */
+.screen .ring{position:absolute;inset:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .35s var(--osl-ease-settle,ease);mix-blend-mode:screen;
+  --rc:241 196 106;box-shadow:inset 0 0 0 5px rgb(var(--rc)/.95),inset 0 0 70px rgb(var(--rc)/.35);background:radial-gradient(ellipse at 50% 50%,rgb(var(--rc)/.16),transparent 70%)}
+.screen.res .ring{opacity:1}
+.screen.res .led{text-shadow:0 0 .5em currentColor,0 0 1.2em currentColor}
+.screen[data-res=teal] .ring{--rc:127 232 216;box-shadow:inset 0 0 0 5px rgb(241 196 106/.9),inset 0 0 80px rgb(127 232 216/.4)}
+.screen[data-res=ivory] .ring{--rc:255 243 214}
+.screen[data-res=claret] .ring{--rc:214 106 80;animation:ember 1.6s ease-in-out infinite}
+.screen[data-res=champagne] .ring{--rc:232 194 122}
+.screen[data-res=gold].role-card .ring{animation:ember 1.8s ease-in-out infinite}
+.screen[data-res=cyan] .ring{--rc:127 232 216;animation:ember 1.4s ease-in-out infinite}
+@keyframes ember{50%{opacity:.6}}
+.motion-off .screen .ring{animation:none;transition:none}
+
+/* HUD: Peek wall beside Pause motion, one smoked-glass cluster. */
+.book-hud{z-index:12}
+.book-hud .motion-toggle{position:static;min-height:36px;border-radius:999px;padding:8px 14px;font:600 12px/1 var(--osl-font-data);letter-spacing:.09em;text-transform:uppercase;background:var(--osl-glass-bg-strong);border:1px solid var(--osl-glass-border);color:var(--osl-paper)}
+.book-hud .osl-hud-pill{min-height:36px}
+.osl-hud-pill:disabled{cursor:default;opacity:.85}
+.peek-return{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:13;padding:10px 18px}
+.peek-return[hidden]{display:none}
+.glass{transition:opacity .6s var(--osl-ease-settle,ease)}
+.peeking .glass{opacity:.06;pointer-events:none}
+.peeking .reading-progress{opacity:.4}
+
+/* Phone: the architectural transom. A brass-and-smoke bar pinned at the top
+   while reading, carrying the active beat's datum and a Peek wall control. */
+.osl-mobile-transom{position:fixed;top:2px;left:0;right:0;z-index:15;height:58px;display:flex;align-items:center;gap:12px;padding:0 10px 0 16px;
+  background:linear-gradient(180deg,rgb(5 11 20/.94),rgb(7 15 28/.88));-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);
+  border-bottom:1px solid rgb(198 161 83/.45);box-shadow:inset 0 1px 0 rgb(255 255 255/.06),0 10px 30px rgb(1 4 10/.55);
+  transform:translateY(-110%);opacity:0;transition:transform .45s var(--osl-ease-settle,ease),opacity .45s}
+.osl-mobile-transom.on{transform:none;opacity:1}
+.tr-edge{position:absolute;left:0;right:0;bottom:-1px;height:2px;background:linear-gradient(90deg,transparent,var(--spill-c),transparent);opacity:.85;box-shadow:0 0 12px var(--spill-c);transition:background .8s}
+.tr-datum{flex:1;min-width:0;font:600 13px/1.15 var(--osl-font-data);letter-spacing:.12em;text-transform:uppercase;color:var(--led-ivory);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 0 .4em rgb(241 196 106/.35)}
+.tr-peek{flex:none;appearance:none;background:none;border:1px solid rgb(198 161 83/.55);color:var(--paper);font:600 11px/1 var(--osl-font-data);letter-spacing:.14em;text-transform:uppercase;padding:9px 11px;min-height:36px;cursor:pointer}
+.tr-peek[aria-expanded=true]{border-color:var(--led-gold);color:var(--led-gold)}
+.tr-peek:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media(max-width:760px){
+ .book-hud .peek-btn{display:none}
+ .book-hud{right:12px;bottom:12px}
+ .peeking .glass{opacity:.08}
+ .peek-return{bottom:66px}
+}
+
+/* A hidden tab holds the room's CSS animation too. */
+.tab-hidden .haze i,.tab-hidden .grain,.tab-hidden .crawl,.tab-hidden .screen .ring{animation-play-state:paused}
+
+/* Closing colophon (after the essay, outside .prose): the mark, the promise, the way in. */
+.outro.colophon{display:grid;justify-items:center;text-align:center;gap:18px;margin:70px 0 64px;padding-top:44px;border-top:1px solid rgb(197 160 89/.28)}
+.colophon-mark{width:min(240px,62%);height:auto;filter:drop-shadow(0 0 18px rgb(241 196 106/.18))}
+.colophon-line{margin:0;font:600 13px/1.4 var(--osl-font-data);letter-spacing:.2em;text-transform:uppercase;color:#d9c89c}
+.colophon-links{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:14px 26px}
+.colophon-links .enter{display:inline-flex;align-items:center;gap:16px;font:600 12px/1.5 var(--osl-font-data);letter-spacing:.18em;text-transform:uppercase;border:1px solid #c5a05999;padding:15px 22px;text-decoration:none;background:#1d2f4e80;transition:background .3s,border-color .3s,box-shadow .3s}
+.colophon-links .enter:hover{background:#24395c;border-color:#dec894;box-shadow:0 0 28px #f1c46a33}
+.colophon-links .enter span{font-size:17px;color:#dec894}
+.colophon-links a:not(.enter){font-size:14px;text-decoration-color:#c5a059}
+@media(max-width:700px){.outro.colophon{margin:48px 0 40px;padding-top:32px}.colophon-links{flex-direction:column;gap:16px}}
+@media(prefers-reduced-motion:reduce){.osl-mobile-transom,.glass,.screen .ring{transition:none}}
+/* Fix (pre-existing): the receding title scales to 1.05 and widened the page by
+   ~36 px once scrolled, so desktop trackpads could pan sideways. Clip horizontally only. */
+.hero{overflow-x:clip}
+.at-hero .book-hud .peek-btn{visibility:hidden}
+
+/* ==========================================================================
+   Review round (2026-11-29)
+   ========================================================================== */
+/* The essay reads straight on the room: no navy glass panel. The veil and a soft
+   shadow under the type carry legibility instead. */
+.glass,.glass:is(*){background:none;-webkit-backdrop-filter:none;backdrop-filter:none;border:0;box-shadow:none}
+.glass::before,.glass::after{display:none}
+.prose,.colophon{text-shadow:0 1px 2px rgb(2 5 10/.9),0 0 18px rgb(2 5 10/.85),0 0 42px rgb(2 5 10/.6)}
+/* Gold motes retired. */
+.motes{display:none}
+/* The canonical lockup on the main screen, unglowed. */
+.led .mark{filter:none;width:72%}
+/* Both colophon actions share one button treatment. */
+.colophon-links .enter span{min-width:1ch;text-align:center}
+/* A feathered shade, not a panel: dark at the column's centre, gone at its edges,
+   so type never collides with a lit screen behind it. */
+.glass{background:linear-gradient(90deg,rgb(3 7 13/0) 0%,rgb(3 7 13/.62) 16%,rgb(3 7 13/.66) 50%,rgb(3 7 13/.62) 84%,rgb(3 7 13/0) 100%);margin-inline:auto;width:min(1000px,calc(100% - 20px));padding-inline:160px}
+@media(max-width:1100px){.glass{padding-inline:60px}}
+.peeking .glass{background:none}
+@media(max-width:700px){.glass{width:100%;padding-inline:22px;background:linear-gradient(90deg,rgb(3 7 13/.35),rgb(3 7 13/.6) 20%,rgb(3 7 13/.6) 80%,rgb(3 7 13/.35))}}
+/* On desktop the main screen behind carries the canonical lockup; don't double it. */
+@media(min-width:701px){.colophon-mark{display:none}.outro.colophon{border-top:0;padding-top:24px}}
+
+/* Hero, review round 3 (2026-11-29): the title is no longer type laid over the page.
+   The wall is lit from the first frame: data screens power on, the ticker runs, the dek
+   scrolls across the small screens, then the lockup is projected onto the main screen. */
+.wall{opacity:1}
+.no-track .wall{opacity:var(--hold,0)}
+.hero-copy{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+/* Projection: the lockup arrives as light inside the screen glass, out of focus and over-bright,
+   then resolves; a soft hotspot blooms behind it and the screen's own scanlines sit on top. */
+.role-card .led{mix-blend-mode:screen}
+.role-card .led::before{content:"";position:absolute;inset:-10%;background:radial-gradient(ellipse 46% 40% at 50% 50%,rgb(255 238 206/.13),rgb(150 180 255/.05) 55%,transparent 75%);opacity:0;transition:opacity .8s ease;pointer-events:none}
+.projected .role-card .led::before{opacity:1}
+.role-card .led .mark{position:relative;opacity:0;filter:blur(3px) brightness(1.15);transform:scale(1.015);transition:opacity .5s ease,filter .6s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1)}
+.projected .role-card .led .mark{opacity:.94;filter:blur(0) brightness(1) drop-shadow(0 0 .35em rgb(255 236 200/.28));transform:none}
+.role-card.on{box-shadow:inset 0 0 0 1px rgb(197 160 89/.08)}
+/* The dek ribbon on the small screens: one slow line, champagne, never flashing. */
+.role-tile .led.rib{flex-direction:row;justify-content:flex-start;align-items:center;padding:0;overflow:hidden;color:#cdbb92;letter-spacing:.16em}
+.ribbon{display:inline-block;white-space:nowrap;animation:crawl 60s linear infinite}
+.motion-off .ribbon,.tab-hidden .ribbon{animation-play-state:paused}
+.motion-off .role-card .led .mark,.motion-off .role-card .led::before{transition:none}
+@media(prefers-reduced-motion:reduce){.ribbon{animation:none}.role-card .led .mark,.role-card .led::before{transition:none}}
+.role-card .led .mark{width:var(--mark-w,72%);max-width:none;max-height:none}
+
+/* Masthead, review round 4 (2026-11-29): the OneShotLens mark is out; the edition line is the
+   masthead. It sits on the page axis (the main screen's centre), optically balanced: the
+   tracking's trailing space is trimmed and the numeral rides the cap height, framed by gold rules. */
+.masthead{display:grid;grid-template-columns:1fr auto 1fr;justify-content:initial}
+.masthead>a:last-child{justify-self:end}
+.edition{grid-column:2;display:flex;align-items:center;gap:18px;font-size:12px;letter-spacing:.32em;text-transform:uppercase;color:#e9e4d8}
+.edition::before,.edition::after{content:"";width:44px;height:1px;background:linear-gradient(90deg,transparent,#c5a059b3)}
+.edition::after{transform:scaleX(-1)}
+.ed-word{margin-right:-.32em}
+.edition i{font:italic 19px/1 Bodoni,Georgia,serif;letter-spacing:0;margin:0 0 0 -2px;color:#f3e6c8;transform:translateY(-.06em)}
+@media(max-width:700px){.edition{gap:12px;font-size:11px;letter-spacing:.26em}.ed-word{margin-right:-.26em}.edition::before,.edition::after{width:28px}.edition i{font-size:16px}}
+
+/* Main screen, round 4: the dek is projected under the lockup, in the essay's text face.
+   The screen is a 4K panel, so its pixel grid and scanlines are fine-pitched. */
+.role-card .led .dek{position:relative;display:block;align-self:center;margin-top:1.1em;font:400 calc(.74em * var(--mk,1))/1.45 Source,Arial,sans-serif;letter-spacing:.01em;text-transform:none;color:#ece6d8;text-align:center;text-shadow:0 0 .4em rgb(255 236 200/.18);white-space:nowrap;opacity:0;filter:blur(2px);transition:opacity .5s ease .2s,filter .6s cubic-bezier(.2,.7,.2,1) .2s}
+.projected .role-card .led .dek{opacity:.9;filter:none}
+.motion-off .role-card .led .dek{transition:none}
+.role-card::after{background:radial-gradient(circle,transparent 55%,#0007 64%) 0 0/3px 3px,repeating-linear-gradient(0deg,#ffffff05 0 1px,transparent 1px 3px),linear-gradient(115deg,#ffffff10,transparent 38%)}
+@media(prefers-reduced-motion:reduce){.role-card .led .dek{transition:none}}
+/* Round 4b: a 4K panel shows no pixel structure at viewing distance. The periodic dot grid and
+   scanlines, minified about 5x by the perspective transform, aliased into diagonal moiré bands.
+   The main screen keeps only its glass: a soft sheen and a gentle edge falloff. */
+.role-card::after{background:linear-gradient(115deg,#ffffff0e,transparent 40%),radial-gradient(ellipse 80% 70% at 50% 45%,transparent 60%,#0003 100%)}
+
+/* Quiet room, 2026-11-29: the essay is the attraction. Once the wall has landed and the reading
+   starts, the ticker, haze and grain hold still; a screen that changes with the story crossfades
+   (no scramble, no slide); linked screens glow steadily instead of pulsing; light shifts slowly. */
+.reading .crawl,.reading .haze i,.reading .grain{animation-play-state:paused}
+.led.flip{animation:settle .9s ease both}
+@keyframes settle{from{opacity:.25}to{opacity:1}}
+.screen .ring,.screen[data-res] .ring{animation:none!important}
+.screen.res .ring{opacity:.7}
+.spill,.glass::before{transition:opacity 2.4s ease}
+.role-tile .led{transition:color 1.2s ease,background 1.2s ease}
+
+/* Round-robin fix (2026-11-29): the 4K main screen holds the lockup for the whole read;
+   link hover only outlines a small screen, with no text glow. */
+.screen.res .led{text-shadow:none}
+.role-card .led.flip{animation:none}
+/* The main card's lockup + dek sit on .card-face, a sibling of the screen mapped (feature.js flatQuad)
+   with the bezel keystone cancelled, so they read flat. No nested 3D transforms: those composited
+   above the article in Chrome. */
+.card-face{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;pointer-events:none;backface-visibility:hidden}
+
+/* One-sentence wagering disclaimer under the colophon links. */
+.colophon .disclaimer{max-width:34em;margin:30px auto 0;font:400 12.5px/1.6 Source,Arial,sans-serif;letter-spacing:.01em;color:#b9b3a6;text-align:center;opacity:.85}

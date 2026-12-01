@@ -1,0 +1,399 @@
+/* The Lines: the third applied experiment. The Curve's limb light leaves the
+   planet, relaxes into a straight line, and that line powers on a curved LED
+   wall, a sportsbook board rebuilt in the night palette: navy glass, ivory
+   and gold LEDs, a cool cyan for the record. Everything is scroll-driven by
+   lines.js through custom properties; nothing here moves on its own except
+   the ticker and the panel sheen. */
+:root{--led-ivory:#fff3d6;--led-gold:#f1c46a;--led-cyan:#7fe8d8;--led-miss:#ff7d64;--led-stone:#b9b2a2;--led-off:#ffffff0d}
+
+/* Navigation: AI opens an index of the experiments. */
+.nav-ai{position:relative;display:inline-flex;align-items:center}
+.nav-ai-menu{position:absolute;top:calc(100% + 14px);left:50%;z-index:30;min-width:220px;display:grid;gap:2px;padding:16px 10px 12px;background:#0f1d3cf2;border:1px solid #c6a15355;box-shadow:0 22px 60px #050b18aa;backdrop-filter:blur(12px);opacity:0;pointer-events:none;transform:translate(-50%,-6px);transition:opacity .35s,transform .35s cubic-bezier(.2,.7,.2,1)}
+.nav-ai-menu::before{content:"";position:absolute;inset:-16px 0 auto;height:16px}
+.nav-ai:hover .nav-ai-menu,.nav-ai:focus-within .nav-ai-menu{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+.nav-ai-label{font:500 10px/1 "Barlow Condensed",Arial,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:#c6a153;padding:0 12px 10px;border-bottom:1px solid #c6a15333;margin-bottom:6px}
+.nav .nav-ai-menu a{display:flex;gap:14px;align-items:baseline;padding:9px 12px;font:italic 400 19px/1.1 "Bodoni Moda",Georgia,serif;color:#f4ecd9;letter-spacing:.01em;text-transform:none;white-space:nowrap}
+.nav .nav-ai-menu a::after{display:none}
+.nav .nav-ai-menu a b{font:600 11px/1 "Barlow Condensed",Arial,sans-serif;letter-spacing:.16em;color:#c6a153;font-style:normal}
+.nav .nav-ai-menu a:hover,.nav .nav-ai-menu a:focus-visible{background:#ffffff0d;color:#fff}
+@media(max-width:900px){.nav-ai{display:grid;justify-items:inherit}.nav-ai-menu{position:static;opacity:1;pointer-events:auto;transform:none;background:none;border:0;box-shadow:none;backdrop-filter:none;padding:6px 0 0;min-width:0}.nav-ai-label{display:none}.nav .nav-ai-menu a{font-size:17px;padding:6px 0}}
+
+/* Chapter rail. */
+.ai-rail{position:fixed;right:22px;top:50%;z-index:20;display:grid;gap:14px;transform:translateY(-50%);transition:opacity .6s}
+.ai-rail a{display:flex;align-items:center;gap:10px;justify-content:flex-end;text-decoration:none;color:#e5d8b9;font:500 10px/1 "Barlow Condensed",Arial,sans-serif;letter-spacing:.22em;text-transform:uppercase}
+.ai-rail a b{font-weight:600;opacity:.55;transition:opacity .4s,color .4s}
+.ai-rail a span{opacity:0;transform:translateX(6px);transition:opacity .4s,transform .4s;white-space:nowrap}
+.ai-rail a::after{content:"";width:16px;height:1px;background:#e5d8b966;transition:width .5s,background .5s}
+.ai-rail:hover a span,.ai-rail a.is-current span{opacity:1;transform:none}
+.ai-rail a.is-current b{opacity:1;color:#c6a153}
+.ai-rail a.is-current::after{width:34px;background:#c6a153}
+html.ai-intro .ai-rail,.ai-rail.is-hidden{opacity:0;pointer-events:none}
+@media(max-width:700px){.ai-rail{display:none}}
+
+/* The section: a pinned stage with a long scroll runway. */
+.lines{position:relative;height:470vh;background:linear-gradient(#1d2f4e 0%,#101e3e 7%,#0a142d 30%,#0a142d 80%,#13234a 94%,#1d2f4e 100%);color:#fffdf8}
+.lines-stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;isolation:isolate}
+.lines-sky{position:absolute;inset:0;width:100%;height:100%;z-index:-2;pointer-events:none}
+.lines-plate{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;opacity:var(--plate,0);filter:brightness(var(--plate-lum,1)) saturate(1.05)}
+/* Keeps the plate behind the board: a soft navy falloff at the edges and floor. */
+.lines-stage::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:var(--copy,0);background:linear-gradient(90deg,#0a142df0 0%,#0a142dc0 32%,transparent 58%)}
+.lines-stage::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:var(--plate,0);background:radial-gradient(120% 90% at 50% 40%,transparent 45%,#0a142dcc 100%),linear-gradient(transparent 70%,#0a142d99)}
+.lines-trace{position:fixed;inset:0;width:100vw;height:100vh;z-index:5;pointer-events:none;opacity:0}
+
+/* The room: a concave wall in perspective, moved by --yaw, --dolly, --shift. */
+.lines-room{position:absolute;inset:0;perspective:1500px;perspective-origin:50% 42%}
+.lines-wall{--open-main:0;--open-side:0;position:absolute;left:50%;top:21vh;width:min(1440px,86vw);height:min(48vh,580px);display:grid;grid-template-columns:21fr 58fr 21fr;transform-style:preserve-3d;transform:translateX(calc(-50% + var(--shift,0px))) translateY(var(--lift,0px)) translateZ(var(--dolly,0px)) rotateY(var(--yaw,0deg)) scale(var(--wall-scale,1));opacity:var(--wall-alpha,1)}
+.led-panel{position:relative;opacity:var(--shell,0);clip-path:inset(calc(50% - var(--o) * 50% - 4px) -4px);background:#050b19;border:1px solid #2a3a5c;box-shadow:inset 0 0 0 1px #000,0 30px 80px #02060f;overflow:hidden}
+.led-left{transform-origin:100% 50%;transform:rotateY(34deg)}
+.led-right{transform-origin:0 50%;transform:rotateY(-34deg)}
+.led-main{z-index:1;--shell:var(--shell-main);--o:var(--open-main)}
+.led-side{--shell:var(--shell-side);--o:var(--open-side)}
+/* Unlit diodes, then the lit layer clipped open from the centre line. */
+.led-panel::before{content:"";position:absolute;inset:0;background:radial-gradient(circle,var(--led-off) 0 32%,transparent 46%) 0 0/3px 3px}
+.led-panel::after{content:"";position:absolute;inset:-20% -60%;background:linear-gradient(105deg,transparent 42%,#ffffff10 48%,#ffffff1c 50%,#ffffff10 52%,transparent 58%);transform:translateX(-60%);animation:led-sheen 9s cubic-bezier(.5,0,.3,1) infinite;pointer-events:none;opacity:calc(var(--open-main) * 1)}
+.led-side::after{animation-delay:1.4s}
+@keyframes led-sheen{0%,55%{transform:translateX(-60%)}100%{transform:translateX(60%)}}
+.led-body{position:absolute;inset:0;clip-path:inset(calc(50% - var(--o) * 50%) 0);filter:brightness(1.25) drop-shadow(0 0 2px #fff3d6cc) drop-shadow(0 0 12px #f1c46a55)}
+/* Glow is applied outside the diode mask so it blooms smoothly. */
+.led-dots{position:absolute;inset:0;padding:clamp(12px,1.4vw,22px) clamp(14px,1.6vw,26px);display:flex;flex-direction:column;font:600 clamp(15px,1.36vw,23px)/1 "Barlow Condensed",Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--led-ivory);
+  -webkit-mask:radial-gradient(circle,#000 0 48%,transparent 62%) 0 0/3px 3px;mask:radial-gradient(circle,#000 0 48%,transparent 62%) 0 0/3px 3px}
+.led-main .led-body{--o:var(--open-main)}
+.led-side .led-body{--o:var(--open-side)}
+/* The power line rides the opening edges. */
+.led-power{position:absolute;inset:0;z-index:2;pointer-events:none}
+.led-power::before,.led-power::after{content:"";position:absolute;left:0;right:0;height:2px;background:#fffaf0;box-shadow:0 0 12px 2px #ffe6b0,0 0 34px 6px #f1c46a88;opacity:var(--edge,0)}
+.led-main .led-power{--o:var(--open-main);--edge:var(--edge-main)}
+.led-side .led-power{--o:var(--open-side);--edge:var(--edge-side)}
+.led-power::before{top:calc(50% - var(--o) * 50%)}
+.led-power::after{bottom:calc(50% - var(--o) * 50% - 1px)}
+
+/* Board content. */
+.led-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;color:var(--led-gold);font-size:1.08em;letter-spacing:.14em;padding-bottom:.55em;margin-bottom:.35em;border-bottom:2px solid #f1c46a55}
+.led-head small{font-size:.78em;color:var(--led-cyan);letter-spacing:.1em}
+.led-rows{display:grid;grid-auto-rows:1fr;flex:1}
+.led-row{display:grid;grid-template-columns:1.6em 3.3em minmax(0,1fr) 5.6em 3.9em 5.8em;align-items:center;gap:.6em;position:relative;white-space:nowrap}
+.led-row>span{overflow:hidden;text-overflow:clip}
+.led-row .n{color:var(--led-stone)}
+.led-row .lg{color:var(--led-cyan);font-size:.86em}
+.led-row .tm em{font-style:normal;color:var(--led-stone);font-size:.86em;margin-left:.5em}
+.led-row .tm i{font-style:normal;color:var(--led-gold);margin-left:.35em}
+.led-row .ln{color:var(--led-gold);text-align:right}
+.led-row .ln small{font-size:.86em;color:var(--led-stone);margin-left:.45em;letter-spacing:.04em}
+/* Earlier graded picks: a compact list on the right-hand screen. */
+.led-recent{display:grid;grid-auto-rows:1fr;flex:1;font-size:.8em}
+.recent-row{display:grid;grid-template-columns:minmax(0,1fr) 2.8em 3.4em;gap:.5em;align-items:center;white-space:nowrap}
+.recent-row>span{overflow:hidden}
+.recent-row .k{display:none}
+.recent-row .ln{color:var(--led-gold);text-align:right}
+.recent-row .rs{text-align:right;color:var(--led-stone)}
+.recent-row[data-result="W"] .rs{color:var(--led-cyan)}
+.recent-row[data-result="L"] .rs{color:var(--led-miss)}
+.led-row .fn{text-align:right;color:var(--led-ivory)}
+.led-row .rs{text-align:right;color:var(--led-stone)}
+.led-row[data-result="W"] .rs{color:var(--led-cyan)}
+.led-row[data-result="L"] .rs{color:var(--led-miss)}
+/* The grading scan: a gold bar that crosses a row as it is settled. */
+.led-row::before{content:"";position:absolute;inset:8% auto 8% 0;width:22%;background:linear-gradient(90deg,transparent,#f1c46a55,#fff3d6aa);left:calc(var(--scan,-0.3) * 100%);opacity:calc(var(--scan-on,0))}
+.ledger-big{font-size:3.1em;letter-spacing:.02em;color:var(--led-ivory);line-height:1;margin:.25em 0 .1em}
+.ledger-sub{color:var(--led-stone);font-size:.82em;letter-spacing:.16em;margin-bottom:.8em}
+.ledger-line{display:flex;justify-content:space-between;padding:.42em 0;border-top:1px solid #ffffff14}
+.ledger-line b{font-weight:600;color:var(--led-cyan)}
+.week{display:grid;grid-template-columns:3.2em 1fr 3.6em;align-items:center;gap:.6em;padding:.34em 0}
+.week .k{color:var(--led-stone)}
+.week .v{text-align:right}
+.week .bar{display:flex;gap:2px;height:.72em}
+.week .bar i{flex:1;background:var(--led-cyan);opacity:0;transition:opacity .2s}
+.week .bar i.l{background:var(--led-miss)}
+.week .bar i.p{background:var(--led-stone)}
+.week .bar i.on{opacity:1}
+.week-note{margin-top:auto;color:var(--led-gold);font-size:.82em;letter-spacing:.14em;line-height:1.5}
+
+/* Banner and ticker. */
+.lines-banner{position:absolute;left:50%;top:calc(21vh - 52px);width:min(1440px,86vw);display:flex;justify-content:center;align-items:center;gap:26px;transform:translateX(calc(-50% + var(--shift,0px))) translateY(var(--lift,0px)) scale(var(--wall-scale,1));transform-origin:50% 100%;opacity:calc(var(--banner,0) * var(--wall-alpha,1));padding:10px 0;background:linear-gradient(90deg,transparent,#0a142dcc 25%,#0a142dcc 75%,transparent);font:500 clamp(18px,1.9vw,30px)/1 "Bodoni Moda",Georgia,serif;letter-spacing:.32em;color:#e8c77f;text-shadow:0 0 18px #f1c46a77;white-space:nowrap;overflow:hidden;-webkit-mask:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)}
+.lines-banner i{width:7px;height:7px;background:#e8c77f;transform:rotate(45deg);flex:none}
+.led-ticker{position:absolute;left:50%;top:calc(21vh + min(48vh,580px) + 18px);width:min(1100px,76vw);height:34px;overflow:hidden;background:#050b19;border:1px solid #2a3a5c;transform:translateX(calc(-50% + var(--shift,0px))) translateY(var(--lift,0px)) scale(var(--wall-scale,1));transform-origin:50% 0;opacity:calc(var(--ticker,0) * var(--wall-alpha,1))}
+.led-track{display:flex;width:max-content;height:100%;align-items:center;animation:led-crawl 48s linear infinite;font:600 17px/1 "Barlow Condensed",Arial,sans-serif;letter-spacing:.14em;color:var(--led-cyan);-webkit-mask:radial-gradient(circle,#000 0 40%,transparent 56%) 0 0/3px 3px;mask:radial-gradient(circle,#000 0 40%,transparent 56%) 0 0/3px 3px;filter:drop-shadow(0 0 4px #7fe8d888)}
+.led-track span{padding-right:2.4em}
+.led-track span b{color:var(--led-gold);font-weight:600}
+@keyframes led-crawl{to{transform:translateX(-50%)}}
+.lines-floor{position:absolute;left:0;right:0;bottom:0;height:34vh;background:radial-gradient(60% 70% at calc(50% + var(--shift,0px)) 0%,#7fe8d814,transparent 70%),radial-gradient(40% 50% at calc(50% + var(--shift,0px)) 0%,#f1c46a12,transparent 70%);opacity:var(--open-main,0);pointer-events:none}
+
+/* Fly-through mode: the drone plate carries the room, and three live screens are
+   warped (matrix3d, from tracked corners) onto the dark screens in the footage.
+   The old floating wall stands down. */
+.wall-screens{display:none}
+.lines.is-fly .lines-room{display:none}
+.lines.is-fly .wall-screens{display:block;position:absolute;inset:0;z-index:0;pointer-events:none}
+.wall-screen{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.ws-on{position:absolute;inset:0;background:#040a18;box-shadow:0 0 70px 10px rgb(127 232 216/calc(var(--o,0)*.16)),0 0 18px 2px rgb(241 196 106/calc(var(--o,0)*.22));clip-path:inset(calc(50% - var(--o,0) * 50%) 0)}
+.ws-on::before{content:"";position:absolute;inset:0;background:radial-gradient(circle,#ffffff10 0 32%,transparent 46%) 0 0/6px 6px}
+.ws-on::after{content:"";position:absolute;left:0;right:0;top:calc(50% - var(--o,0) * 50%);height:3px;background:#fffaf0;box-shadow:0 0 16px 3px #ffe6b0;opacity:calc((1 - var(--o,0)) * 4 * var(--o,0))}
+.ws-dots{position:absolute;inset:0;padding:5% 6%;display:flex;flex-direction:column;font:600 32px/1 "Barlow Condensed",Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--led-ivory);filter:brightness(1.25) drop-shadow(0 0 3px #fff3d6cc) drop-shadow(0 0 14px #f1c46a55);
+  -webkit-mask:radial-gradient(circle,#000 0 48%,transparent 62%) 0 0/6px 6px;mask:radial-gradient(circle,#000 0 48%,transparent 62%) 0 0/6px 6px}
+.ws-head{display:flex;justify-content:space-between;color:var(--led-gold);letter-spacing:.14em;padding-bottom:12px;margin-bottom:10px;border-bottom:3px solid #f1c46a55}
+.ws-head small{font-size:.8em;color:var(--led-cyan)}
+.ws-cols{display:grid;grid-template-columns:1fr 1fr;gap:44px;flex:1;font-size:.74em}
+.ws-col{display:grid;grid-template-rows:auto repeat(5,1fr)}
+.ws-col h4{margin:0 0 6px;font:inherit;font-size:.8em;color:var(--led-cyan);letter-spacing:.2em}
+.ws-row{display:grid;grid-template-columns:minmax(0,1fr) 3em 3.4em 5.4em;gap:.5em;align-items:center;white-space:nowrap;position:relative}
+.ws-row>span{overflow:hidden}
+.ws-row .ln{color:var(--led-gold);text-align:right}.ws-row .fn,.ws-row .rs{text-align:right}.ws-row .rs{color:var(--led-stone)}
+.ws-row[data-result=W] .rs{color:var(--led-cyan)}.ws-row[data-result=L] .rs{color:var(--led-miss)}
+.ws-row::before{content:"";position:absolute;inset:6% auto 6% 0;width:24%;background:linear-gradient(90deg,transparent,#f1c46a55,#fff3d6aa);left:calc(var(--scan,-0.3) * 100%);opacity:var(--scan-on,0)}
+.ws-big{font-size:3.4em;margin:.2em 0 .12em}
+.ws-sub{color:var(--led-stone);font-size:.78em;letter-spacing:.14em}
+.ws-split{display:grid;gap:.5em;margin-top:auto;font-size:.95em}.ws-split div{display:flex;justify-content:space-between}.ws-split b{color:var(--led-cyan);font-weight:600}
+.ws-list{display:grid;grid-template-rows:repeat(5,1fr);flex:1}
+.ws-list .ws-row{grid-template-columns:minmax(0,1fr) 3.2em 4.4em}
+.lines.is-fly .lines-copy{display:grid;grid-template-columns:auto auto;column-gap:56px;align-items:end;max-width:none;bottom:clamp(20px,4vh,44px)}
+.lines.is-fly .lines-copy .eyebrow{grid-column:1/-1}
+.lines.is-fly .lines-copy h2.fabric-title{margin:0}
+.lines.is-fly .lines-title .title-fabric{font-size:clamp(72px,7vw,104px)}
+.lines.is-fly .lines-title .title-the{font-size:clamp(20px,1.8vw,28px)}
+.lines.is-fly .lines-copy .fabric-title .title-ornament{margin:8px auto 10px}
+.lines.is-fly .lines-copy p.standfirst{margin:0 0 18px}
+.lines.is-fly .lines-stage::before{background:linear-gradient(90deg,#0a142df2 0%,#0a142dcc 30%,transparent 58%),linear-gradient(transparent 45%,#0a142dd9 100%)}
+
+/* Copy: arrives last, in the Curve's position and lockup. */
+.lines .lines-copy{position:absolute;left:clamp(28px,5vw,88px);bottom:clamp(40px,9vh,110px);max-width:520px;opacity:var(--copy,0);transform:translateY(calc((1 - var(--copy,0)) * 40px));pointer-events:none}
+.lines.is-final .lines-copy{pointer-events:auto}
+.lines .copy h2.fabric-title{display:grid;justify-items:center;width:max-content;font:400 16px/1 "Bodoni Moda",Georgia,serif;letter-spacing:normal;margin:4px 0 26px;color:#fffdf8;text-shadow:0 2px 22px #0b162ecc}
+.lines-title .title-fabric{font-size:clamp(104px,12vw,184px);margin-right:-1.367em}
+.lines-title .title-the{font-size:clamp(26px,2.6vw,40px)}
+.lines .copy p.standfirst{font:400 clamp(16px,1.3vw,19px)/1.6 "Source Sans 3",Inter,Arial,sans-serif;color:#e3e7ec;margin:0 0 26px;text-shadow:0 2px 16px #0b162e99}
+.lines .copy .lines-cta{display:inline-flex;gap:10px;align-items:center;padding:14px 22px;border:1px solid #c6a153;background:#14244199;color:#fffdf8;font:500 12px/1 "Barlow Condensed",Arial,sans-serif;letter-spacing:.24em;text-transform:uppercase;backdrop-filter:blur(8px);transition:background .4s,box-shadow .4s}
+.lines .copy .lines-cta:hover{background:#c6a15322;box-shadow:0 0 30px #f1c46a33}
+.lines-note{position:absolute;right:clamp(28px,5vw,88px);bottom:22px;margin:0;font:400 11px/1.4 "Source Sans 3",Inter,Arial,sans-serif;color:#8f9bb3;opacity:var(--copy,0)}
+
+@media(max-width:900px){
+ .lines{height:400vh}
+ .lines-wall{grid-template-columns:1fr;width:94vw;top:16vh;height:50vh}
+ .led-side{display:none}
+ .lines-banner{top:calc(16vh - 44px);width:94vw}
+ .led-ticker{top:calc(16vh + 50vh + 12px);width:94vw}
+ .led-row{grid-template-columns:2em minmax(0,1fr) 3.8em 6.2em}
+ .led-row .lg,.led-row .fn,.led-row .ln small{display:none}
+ .lines .lines-copy{left:22px;right:22px;bottom:24px}
+ .lines-title .title-fabric{font-size:clamp(84px,25vw,120px)}
+ .lines-note{display:none}
+ .led-head small{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+ .lines{height:auto}.lines-stage{position:relative;height:auto;min-height:100vh;padding-bottom:60px}
+ .lines-wall,.lines-banner,.led-ticker{position:relative;top:auto;margin:120px auto 0;left:0;transform:none}
+ .lines-banner,.led-ticker{margin-top:18px}
+ .lines .lines-copy{position:relative;left:auto;bottom:auto;margin:60px clamp(28px,5vw,88px) 0;opacity:1;transform:none;pointer-events:auto}
+ .lines-note{position:relative;opacity:1;margin:24px clamp(28px,5vw,88px) 0;right:auto}
+ .led-panel::after,.led-track{animation:none}
+}
+
+/* Screen-wall cut (wall.js): the aperture and glide on a canvas, then the held
+   wall as a scene of plate + live panels under one camera transform. */
+.lines.is-wall .lines-room,.lines.is-wall .wall-screens{display:none}
+.lines.is-wall{height:100vh;height:100svh}
+.lines.is-wall .lines-plate{opacity:0!important}
+.wall-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;opacity:0}
+.wall-scene{position:absolute;inset:0;overflow:hidden;z-index:-1;opacity:0;pointer-events:none;filter:brightness(var(--dim,1))}
+.wall-cam{position:absolute;left:0;top:0;transform-origin:0 0}
+.wall-cam>img{display:block;position:absolute;left:0;top:0;max-width:none;max-height:none}
+.wall-panel{position:absolute;left:0;top:0;transform-origin:0 0}
+.wp-on{position:absolute;inset:0;background:#030914;overflow:hidden;clip-path:inset(calc(50% - var(--o,0) * 50%) 0);box-shadow:0 0 calc(var(--o,0) * 120px) rgb(127 232 216/.10)}
+.wp-on::before{content:"";position:absolute;left:0;right:0;top:calc(50% - var(--o,0) * 50%);height:6px;background:#fffaf0;box-shadow:0 0 30px 6px #ffe6b0;opacity:calc((1 - var(--o,0)) * 4 * var(--o,0));z-index:2}
+/* LED pitch: dark gaps between diodes, faded in only as the camera closes in. */
+.wp-on::after{content:"";position:absolute;inset:0;background:radial-gradient(circle,transparent 0 44%,rgb(2 6 14/.82) 62%) 0 0/9px 9px;opacity:var(--led-dots,0);pointer-events:none;z-index:1}
+.wp-box{position:absolute;inset:0;padding:4.5% 5%;display:flex;flex-direction:column;font-family:"Barlow Condensed",Arial,sans-serif;font-weight:600;line-height:1;letter-spacing:.05em;text-transform:uppercase;color:var(--led-ivory);text-shadow:0 0 .14em rgb(255 240 205/.6),0 0 .55em rgb(241 196 106/.28)}
+.wp-head{display:flex;justify-content:space-between;align-items:baseline;color:var(--led-gold);letter-spacing:.14em;padding-bottom:.35em;margin-bottom:.4em;border-bottom:.08em solid #f1c46a66}
+.wp-head small{font-size:.7em;color:var(--led-cyan)}
+.wp-cols{display:grid;grid-template-columns:1fr 1fr;gap:6%;flex:1}
+.wp-col{display:grid;grid-template-rows:auto repeat(5,1fr)}
+.wp-col h4{margin:0 0 .2em;font:inherit;font-size:.72em;color:var(--led-cyan);letter-spacing:.22em}
+.wp-row{display:grid;grid-template-columns:minmax(0,1fr) 2.6em 2.2em 3em 5.8em;gap:.4em;align-items:center;white-space:nowrap;position:relative}
+.wp-row>span{overflow:hidden}
+.wp-row .ln{color:var(--led-gold);text-align:right}.wp-row .pr{color:var(--led-stone);text-align:right;font-size:.8em}
+.wp-row .fn,.wp-row .rs{text-align:right}.wp-row .rs{color:var(--led-stone)}
+.wp-row[data-result=W] .rs{color:var(--led-cyan)}.wp-row[data-result=L] .rs{color:var(--led-miss)}
+.wp-row::before{content:"";position:absolute;inset:-6% auto -6% 0;width:.12em;background:#fff6dc;box-shadow:0 0 .5em .15em #f1c46a99,-1.2em 0 1.6em -.2em #f1c46a44;left:calc(var(--scan,-0.3) * 100%);opacity:var(--scan-on,0)}
+.wp-big{font-size:3.2em;margin:.12em 0 .1em;letter-spacing:.01em}
+.wp-sub{font-size:.62em;color:var(--led-stone);letter-spacing:.16em}
+.wp-line{display:flex;justify-content:space-between;padding:.32em 0;border-top:.04em solid #ffffff1c}.wp-line b{font-weight:600;color:var(--led-cyan)}
+.wp-feature{font-size:2em;margin-top:.1em}
+.wp-fline{color:var(--led-gold);font-size:.9em;margin:.25em 0}
+.wp-score{font-size:2.6em;margin-top:auto}
+.wp-result{font-size:1.1em;color:var(--led-stone)}
+.role-best[data-result=W] .wp-result,.wall-panel .wp-box[data-result=W] .wp-result{color:var(--led-cyan)}
+.wall-panel .wp-box[data-result=L] .wp-result{color:var(--led-miss)}
+.wp-list{display:grid;grid-template-rows:repeat(5,1fr);flex:1}
+.wp-list .wp-row{grid-template-columns:minmax(0,1fr) 2.6em 3.6em}
+.wp-weeks{display:grid;grid-auto-rows:1fr;flex:1;gap:.15em}
+.wp-week{display:grid;grid-template-columns:3.2em 1fr 3em;gap:.5em;align-items:center}
+.wp-week .k{color:var(--led-stone);font-size:.8em}.wp-week .v{text-align:right}
+.wp-week .bar{display:flex;gap:.08em;height:.55em}.wp-week .bar i{flex:1;background:var(--led-cyan)}.wp-week .bar i.l{background:var(--led-miss)}.wp-week .bar i.p{background:var(--led-stone)}
+.wp-logo{width:78%;margin:auto auto .4em;display:block;filter:drop-shadow(0 0 .3em rgb(241 196 106/.35))}
+.wp-tag{text-align:center;font-family:"Bodoni Moda",Georgia,serif;font-style:italic;font-weight:400;text-transform:none;letter-spacing:.02em;color:#f2e8d3;margin-bottom:auto;font-size:.9em}
+.wp-crawl{display:flex;width:max-content;height:100%;align-items:center;animation:led-crawl 60s linear infinite;color:var(--led-cyan);font-size:1.4em}
+.wp-crawl span{padding-right:2.2em}.wp-crawl b{color:var(--led-gold);font-weight:600}
+.role-crawl .wp-box,.role-tile .wp-box,.role-label .wp-box{padding:0 3%;justify-content:center}
+.wp-label{text-align:center;color:var(--led-gold);letter-spacing:.24em}
+.wp-tile{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:.6em;align-items:center;white-space:nowrap}
+.wp-tile .tm{overflow:hidden}.wp-tile .ln{color:var(--led-gold)}.wp-tile .rs{color:var(--led-stone)}
+.wp-tile[data-result=W] .rs{color:var(--led-cyan)}.wp-tile[data-result=L] .rs{color:var(--led-miss)}
+.lines.is-wall .lines-copy{display:grid;grid-template-columns:auto auto;column-gap:56px;align-items:end;max-width:none;bottom:clamp(20px,4vh,44px)}
+.lines.is-wall .lines-copy .eyebrow{grid-column:1/-1}
+.lines.is-wall .lines-copy h2.fabric-title{margin:0}
+.lines.is-wall .lines-title .title-fabric{font-size:clamp(72px,7vw,104px)}
+.lines.is-wall .lines-title .title-the{font-size:clamp(20px,1.8vw,28px)}
+.lines.is-wall .lines-copy p.standfirst{margin:0 0 18px}
+.lines.is-wall .lines-stage::before{background:linear-gradient(90deg,#0a142df2 0%,#0a142dcc 30%,transparent 58%),linear-gradient(transparent 45%,#0a142dd9 100%)}
+
+/* Light from the screens: halos on the wall, streaks on the glossy base, and a
+   pool on the marble aisle. Screen-blended, driven by each panel's --o. */
+.wall-fx{position:absolute;pointer-events:none;mix-blend-mode:screen;opacity:var(--o,0)}
+.wall-spill{background:radial-gradient(closest-side,rgb(160 210 255/.34),rgb(120 170 255/.12) 60%,transparent);filter:blur(18px)}
+.wall-streak{background:linear-gradient(rgb(195 220 255/.42),rgb(140 180 255/.16) 45%,transparent 92%);filter:blur(9px)}
+.wall-floor{background:radial-gradient(70% 90% at 50% 0%,rgb(195 222 255/.5),rgb(241 196 106/.14) 55%,transparent 85%);filter:blur(4px)}
+
+/* Phone: the glide, then a flat stack of the wall's key screens. */
+.wall-phone{display:none;position:absolute;inset:0;z-index:-1;overflow:hidden;opacity:0;pointer-events:none}
+.lines.is-wall.wall-phone-mode .wall-phone{display:block}
+.lines.is-wall.wall-phone-mode .wall-scene{display:none}
+.wall-phone-bg{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 45%;filter:blur(3px) brightness(.5)}
+.wall-phone-stack{position:absolute;left:12px;right:12px;top:max(56px,7vh);display:grid;grid-template-columns:minmax(0,1fr);gap:9px;filter:brightness(var(--dim,1))}
+.wall-phone-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px}
+.wall-panel.flat{position:relative;transform:none;min-width:0;overflow:hidden;border:1px solid #c6a15366;box-shadow:0 0 0 1px #000,0 10px 30px #02060f}
+.wall-panel.flat .wp-on{position:relative;inset:auto}
+.wall-panel.flat .wp-box{position:relative;inset:auto;padding:11px 12px;font-size:12.5px}
+.wall-panel.flat.role-crawl .wp-box{height:28px;padding:0 6px;font-size:10px}
+.wall-panel.flat .wp-cols{grid-template-columns:1fr;gap:6px}
+.wall-panel.flat .wp-col{grid-template-rows:auto repeat(5,20px)}
+.wall-panel.flat .wp-row{grid-template-columns:minmax(0,1fr) 2.5em 2.3em 3em 5.6em}
+.wall-panel.flat .wp-big{font-size:2.3em}
+.wall-panel.flat .wp-sub{font-size:.7em}
+.wall-panel.flat .wp-feature{font-size:1.25em}
+.wall-panel.flat .wp-fline{font-size:.78em}
+.wall-panel.flat .wp-score{font-size:1.9em;margin-top:.3em}
+.wall-panel.flat .wp-result{font-size:.95em}
+@media(max-width:760px){
+ .lines.is-wall .lines-copy{grid-template-columns:1fr;left:20px;right:20px;bottom:18px}
+ .lines.is-wall .lines-copy p.standfirst{font-size:15px}
+ .lines.is-wall .lines-stage::before{background:linear-gradient(transparent 55%,#0a142dee 78%)}
+}
+
+/* Next-chapter cue (cues.js): a gold label at the foot of the screen with a
+   thread of light running down from it. */
+.ai-next{position:fixed;left:50%;bottom:clamp(18px,3.4vh,34px);z-index:30;display:grid;justify-items:center;gap:5px;padding:10px 18px 46px;background:none;border:0;color:#f4ecd9;cursor:pointer;
+  transform:translate(-50%,12px);opacity:0;pointer-events:none;transition:opacity .7s ease,transform .9s cubic-bezier(.2,.7,.2,1)}
+.ai-next.is-on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.ai-next-k{font:500 10px/1 "Barlow Condensed",Arial,sans-serif;letter-spacing:.32em;text-transform:uppercase;color:#c6a153;padding-left:.32em}
+.ai-next-t{font:italic 400 clamp(19px,1.5vw,23px)/1.1 "Bodoni Moda",Georgia,serif;letter-spacing:.01em;text-shadow:0 2px 14px #0b162ecc}
+.ai-next-s{font:400 11px/1.3 "Source Sans 3",Inter,Arial,sans-serif;letter-spacing:.06em;color:#c9c2b0;text-shadow:0 2px 10px #0b162ecc}
+.ai-next-thread{position:absolute;left:50%;bottom:6px;width:1px;height:34px;background:linear-gradient(#c6a15300,#c6a153aa);overflow:hidden}
+.ai-next-thread::after{content:"";position:absolute;left:-2px;width:5px;height:12px;top:-12px;border-radius:3px;background:linear-gradient(#fff6dc00,#fff6dc 70%,#f1c46a);box-shadow:0 0 8px 2px #f1c46a99;animation:ai-next-glint 2.2s cubic-bezier(.6,0,.3,1) infinite}
+.ai-next-thread::before{content:"";position:absolute;left:-3px;bottom:0;width:7px;height:7px;border-right:1px solid #c6a153;border-bottom:1px solid #c6a153;transform:rotate(45deg)}
+.ai-next:hover .ai-next-t,.ai-next:focus-visible .ai-next-t{color:#fff}
+.ai-next:focus-visible{outline:1px solid #c6a153;outline-offset:4px}
+@keyframes ai-next-glint{0%{top:-12px;opacity:0}15%{opacity:1}85%{opacity:1}100%{top:34px;opacity:0}}
+html.ai-intro .ai-next{opacity:0!important;pointer-events:none!important}
+@media(max-width:700px){.ai-next{bottom:58px}.ai-next-s{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.ai-next-thread::after{animation:none;top:10px;opacity:1}.ai-next{transition:opacity .3s}}
+
+/* By-league panel: two large records with a footnote. */
+.wp-pair{display:grid;grid-template-columns:1fr 1fr;gap:6%;margin-top:.2em;flex:1;align-items:center}
+.wp-rec{display:grid;gap:.18em}.wp-rec .k{font-size:.7em;color:var(--led-cyan);letter-spacing:.2em}.wp-rec b{font-weight:600;font-size:2.1em;letter-spacing:.01em}
+.wp-foot{font-size:.62em;color:var(--led-stone);letter-spacing:.14em;border-top:.04em solid #ffffff1c;padding-top:.5em}
+
+/* Closing lockup: THE LINES on the left; the line and a quiet link beside it,
+   in the same link style as the Fabric's and the Curve's. */
+.lines .copy .lines-cta{display:inline-flex;gap:8px;align-items:center;padding:0 0 9px;border:0;border-bottom:1px solid #c6a153;background:none;backdrop-filter:none;color:#fffdf8;font:400 15px/1.5 "Source Sans 3",Inter,Arial,sans-serif;letter-spacing:.01em;text-transform:none;transition:color .3s,border-color .3s}
+.lines .copy .lines-cta:hover{background:none;box-shadow:none;color:#fff;border-color:#f1c46a}
+.lines.is-wall .lines-copy{grid-template-columns:auto auto;column-gap:clamp(36px,4vw,64px);align-items:end}
+.lines.is-wall .lines-copy h2.fabric-title{grid-column:1;grid-row:1/3}
+.lines.is-wall .lines-copy p.standfirst{grid-column:2;grid-row:1;margin:0 0 16px;align-self:end}
+.lines.is-wall .lines-copy .lines-cta{grid-column:2;grid-row:2;justify-self:start;align-self:start;margin-bottom:6px}
+@media(max-width:760px){
+ .lines.is-wall .lines-copy h2.fabric-title,.lines.is-wall .lines-copy p.standfirst,.lines.is-wall .lines-copy .lines-cta{grid-column:1;grid-row:auto}
+ .lines.is-wall .lines-copy h2.fabric-title{margin-bottom:14px}
+}
+
+/* A navy breath between the Curve and the Lines, matching the one between the
+   Fabric's system and the Curve. */
+/* Navy blends continuously from the Curve into the break and on into the
+   Lines: the Curve's last band deepens instead of lifting back to study navy,
+   and the break eases down to the wall's deep navy. */
+.horizon{background:linear-gradient(#1d2f4e 0%,#15264a 16%,#0e1b37 40%,#0c1834 58%,#0c1733 82%,#0b1631 100%)}
+.navy-interval.curve-to-lines{height:44svh;background:linear-gradient(#0b1631 0%,#0b1530 45%,#0a142d 100%)}
+@media(max-width:700px){.navy-interval.curve-to-lines{height:32svh}}
+.wall-panel:not(.flat) .wp-crawl{animation:none}
+.wall-panel:not(.flat).role-crawl .wp-box{padding:0}
+
+/* Closing lockup, final form: THE LINES at the Curve's size, THE centred over
+   the condensed wordmark (its negative margin is measured for LINES: the
+   word is 2.63em wide, scaled to .57, so -(1-.57)*2.63 = -1.13em), with the
+   line and the link stacked beneath, set high in the open navy like the
+   Curve's copy. */
+.lines-title .title-fabric{margin-right:-1.13em}
+.lines.is-wall .lines-title .title-fabric{font-size:clamp(104px,12vw,184px)}
+.lines.is-wall .lines-title .title-the{font-size:clamp(26px,2.6vw,40px)}
+.lines.is-wall .lines-copy{display:block;top:clamp(84px,12vh,140px);bottom:auto;max-width:560px}
+.lines.is-wall .lines-copy h2.fabric-title{margin:4px 0 26px}
+.lines.is-wall .lines-copy p.standfirst{margin:0 0 26px}
+.lines.is-wall .lines-copy .lines-cta{margin:0}
+.lines.is-wall .lines-stage::before{background:linear-gradient(90deg,#0a142df5 0%,#0a142dd9 30%,#0a142d55 50%,transparent 64%)}
+@media(max-width:760px){
+ .lines.is-wall .lines-copy{top:auto;bottom:22px}
+ .lines.is-wall .lines-title .title-fabric{font-size:clamp(84px,25vw,120px)}
+ .lines.is-wall .lines-title .title-the{font-size:clamp(22px,6vw,28px)}
+ .lines.is-wall .lines-copy h2.fabric-title{margin:0 0 16px}
+ .lines.is-wall .lines-copy p.standfirst{margin:0 0 18px}
+ .lines.is-wall .lines-stage::before{background:linear-gradient(transparent 50%,#0a142dee 72%)}
+}
+
+/* Closing lockup sits low like the Fabric's (the same bottom padding), with
+   the line and link centred under the wordmark. */
+.lines.is-wall .lines-copy{display:grid;justify-items:center;width:max-content;top:auto;bottom:clamp(28px,5vw,88px);text-align:center}
+/* One centred column: clear the earlier side-by-side placement. */
+.lines.is-wall .lines-copy{grid-template-columns:auto;column-gap:0;max-width:none;right:auto}
+.lines.is-wall .lines-copy h2.fabric-title,.lines.is-wall .lines-copy p.standfirst,.lines.is-wall .lines-copy .lines-cta{grid-column:1;grid-row:auto;justify-self:center;align-self:auto}
+.lines.is-wall .lines-copy p.standfirst{margin:0 0 22px}
+.lines.is-wall .lines-stage::before{background:linear-gradient(90deg,#0a142df2 0%,#0a142dc8 28%,#0a142d44 48%,transparent 60%),linear-gradient(transparent 50%,#0a142dcc 100%)}
+/* The wall bleeds into the deep navy below: the stage fades to it and the
+   page footer takes the same colour instead of the lighter study navy. */
+.lines.is-wall .lines-stage::after{opacity:1;z-index:-1;background:linear-gradient(transparent 82%,#0a142d 100%)}
+.lines.is-wall{background:#0a142d}
+.lines.is-wall~.study-footer,main:has(.lines.is-wall)+.study-footer{background:#0a142d;border-top:0}
+@media(max-width:760px){
+ .lines.is-wall .lines-copy{left:50%;right:auto;transform:translate(-50%,calc((1 - var(--copy,0)) * 40px));bottom:22px}
+ .lines.is-wall .lines-stage::before{background:linear-gradient(transparent 50%,#0a142dee 74%)}
+}
+
+/* The unveil (wall.js): compositor-only. Screens bloom open on scaleY with a
+   gold flash; content glides in; a line of light crosses the wall and the
+   room's light swells. Nothing is clipped or repainted per frame. */
+.wp-on{clip-path:none!important;box-shadow:none;transform-origin:50% 50%;will-change:transform,opacity}
+.wp-on::before{display:none}
+.wp-box,.wp-col .wp-row{will-change:transform,opacity}
+.wp-flash{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;will-change:opacity;mix-blend-mode:screen;background:radial-gradient(90% 120% at 50% 50%,#fff8ea 0%,#ffe2a6 32%,rgb(241 196 106/.35) 58%,transparent 80%)}
+.wall-fx{opacity:0;will-change:opacity}
+.wall-sweep{left:0;height:6px;mix-blend-mode:normal;background:linear-gradient(90deg,transparent,#fff1d0 18%,#fffaf0 50%,#fff1d0 82%,transparent);box-shadow:0 0 26px 7px rgb(241 196 106/.65),0 0 80px 22px rgb(241 196 106/.25);transform:scaleX(0);will-change:transform,opacity}
+.wall-wash{left:0;top:0;width:100%;height:100%;background:radial-gradient(58% 52% at 50% 42%,rgb(255 238 205/.34),rgb(140 190 255/.14) 46%,transparent 76%)}
+
+/* Closing title unveil (wall.js toggles .is-titled): timed in CSS, transform
+   and opacity only. THE fades in, the rule draws, LINES rises letter by
+   letter, then the line and the link. The wall's dim rides on the scrim. */
+.lines.is-wall .lines-copy{opacity:1!important;transform:none!important;pointer-events:none}
+.lines.is-wall.is-titled .lines-copy{pointer-events:auto}
+.lines.is-wall .lines-copy .title-the,.lines.is-wall .lines-copy .title-ornament,.lines.is-wall .lines-title .title-fabric>span,.lines.is-wall .lines-copy p.standfirst,.lines.is-wall .lines-copy .lines-cta{opacity:0;will-change:transform,opacity}
+.lines.is-wall .lines-title .title-fabric>span{display:inline-block;transform:translateY(.32em)}
+.lines.is-wall.is-titled .lines-copy .title-the{animation:lt-fade .6s cubic-bezier(.2,.7,.2,1) forwards}
+.lines.is-wall.is-titled .lines-copy .title-ornament{animation:lt-rule .55s cubic-bezier(.65,0,.25,1) .15s forwards}
+.lines.is-wall.is-titled .lines-title .title-fabric>span{animation:lt-rise .8s cubic-bezier(.19,.72,.14,1) forwards;animation-delay:calc(var(--i) * 60ms + 200ms)}
+.lines.is-wall.is-titled .lines-copy p.standfirst{animation:lt-up .6s cubic-bezier(.2,.7,.2,1) .62s forwards}
+.lines.is-wall.is-titled .lines-copy .lines-cta{animation:lt-up .6s cubic-bezier(.2,.7,.2,1) .76s forwards}
+@keyframes lt-fade{to{opacity:1}}
+@keyframes lt-rule{from{opacity:0;transform:scaleX(0)}to{opacity:1;transform:scaleX(1)}}
+@keyframes lt-rise{from{opacity:0;transform:translateY(.32em)}to{opacity:1;transform:none}}
+@keyframes lt-up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.wall-scene,.wall-phone-stack{filter:none}
+.lines.is-wall .lines-stage::before{opacity:0;transition:opacity 1.1s ease;background:linear-gradient(90deg,#0a142df2 0%,#0a142dc8 28%,#0a142d44 48%,transparent 60%),linear-gradient(transparent 50%,#0a142dcc 100%),linear-gradient(#0a142d47,#0a142d47)}
+.lines.is-wall.is-titled .lines-stage::before{opacity:1}
+@media(max-width:760px){.lines.is-wall .lines-stage::before{background:linear-gradient(transparent 50%,#0a142dee 74%),linear-gradient(#0a142d59,#0a142d59)}}
+@media(prefers-reduced-motion:reduce){.lines.is-wall .lines-copy .title-the,.lines.is-wall .lines-copy .title-ornament,.lines.is-wall .lines-title .title-fabric>span,.lines.is-wall .lines-copy p.standfirst,.lines.is-wall .lines-copy .lines-cta{animation:none!important;opacity:1!important}.lines.is-wall .lines-title .title-fabric>span{transform:none}}

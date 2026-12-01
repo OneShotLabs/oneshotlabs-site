@@ -1,0 +1,199 @@
+/* The Lines · Elevate layer. Loaded after ai-lines.css and osl-room-tokens.css.
+   Unified result semantics, feed edge states, the post-cut inspection controls
+   and the tabbed phone board. Nothing here changes the approved cut's timing. */
+
+/* ---------- Result semantics (shared system): navy win, claret miss, stone push ---------- */
+.wp-row .rs,.wp-tile .rs{justify-self:end;padding:.08em .38em .1em;border:.06em solid transparent;line-height:1}
+.wp-row[data-result=W] .rs,.wp-tile[data-result=W] .rs{background:var(--osl-brand-navy);color:var(--osl-paper);border-color:rgb(127 232 216/.38);text-shadow:none}
+.wp-row[data-result=L] .rs,.wp-tile[data-result=L] .rs{background:rgb(158 74 54/.14);color:var(--osl-led-claret-text);border-color:var(--osl-led-claret)}
+.wp-row[data-result=P] .rs,.wp-tile[data-result=P] .rs{background:rgb(185 178 162/.1);color:var(--osl-led-stone);border-color:var(--osl-led-stone)}
+/* Posted, not yet graded: a crisp ivory badge and an em dash in the score slot. */
+.wp-row[data-state=posted] .rs{color:var(--osl-led-ivory);border-color:rgb(255 243 214/.5)}
+.wp-row[data-state=posted] .fn{color:var(--osl-led-stone)}
+.wall-panel .wp-box[data-result=L] .wp-result{color:var(--osl-led-claret-text)}
+.wp-week .bar i.l{background:var(--osl-led-claret)}
+
+/* ---------- Feed edge states ---------- */
+.wp-offline{flex:1;display:grid;align-content:center;justify-items:center;gap:.5em;text-align:center}
+.wp-offline b{font-weight:600;font-size:1.5em;color:var(--osl-led-ivory);letter-spacing:.06em}
+.wp-offline span{font-size:.72em;color:var(--osl-led-stone);letter-spacing:.16em}
+.wall-panel.is-dim{filter:brightness(.38) saturate(.6)}
+.lines.is-offline .lines-inspect-btn{display:none}
+
+/* ---------- Pause motion (section HUD) ---------- */
+.lines-hud{position:absolute;right:clamp(28px,5vw,88px);bottom:52px;z-index:6}
+.lines-hud .osl-hud-pill{font-size:12px;padding:8px 13px}
+.osl-hud-pill:disabled{cursor:default;opacity:.8}
+
+/* ---------- Inspect the wall ---------- */
+.lines .copy .lines-inspect-btn{margin-top:16px;justify-self:center;appearance:none;background:none;border:1px solid rgb(198 161 83/.55);color:#e9dcbc;padding:9px 16px;cursor:pointer;
+  font:600 11px/1 var(--osl-font-data);letter-spacing:.2em;text-transform:uppercase;transition:border-color .3s var(--osl-ease-settle),color .3s var(--osl-ease-settle),background .3s}
+.lines .copy .lines-inspect-btn:hover{border-color:var(--osl-led-gold);color:var(--osl-paper);background:rgb(198 161 83/.08)}
+.lines .copy .lines-inspect-btn:focus-visible,.lines-inspect-bar :focus-visible,.lines-pick :focus-visible{outline:2px solid var(--osl-gold);outline-offset:3px}
+.lines.is-wall .lines-copy .lines-inspect-btn{opacity:0}
+.lines.is-wall.is-titled .lines-copy .lines-inspect-btn{animation:lt-up .6s cubic-bezier(.2,.7,.2,1) .9s forwards}
+.lines.wall-phone-mode .lines-inspect-btn{display:none}
+
+.lines.is-wall.is-inspecting .lines-copy{opacity:0!important;pointer-events:none!important;transition:opacity .5s var(--osl-ease-settle)}
+.lines.is-wall.is-inspecting .lines-stage::before{opacity:0}
+.lines.is-inspecting .wall-scene{pointer-events:auto}
+.lines.is-inspecting .wall-scene [data-pick]{cursor:pointer}
+.wall-scene [data-pick].is-picked{box-shadow:inset 0 0 0 .07em var(--osl-led-gold);background:rgb(241 196 106/.08)}
+.wall-scene [data-pick]:focus-visible{outline:.09em solid var(--osl-gold);outline-offset:.05em}
+.wall-scene .role-best[data-pick].is-picked{box-shadow:inset 0 0 0 .05em var(--osl-led-gold)}
+
+/* League filter: the other league's column dims; its record on the by-league panel lights. */
+.wp-col{transition:opacity .45s var(--osl-ease-settle)}
+.wp-col.is-off{opacity:.24}
+.wp-rec{transition:text-shadow .45s,color .45s;padding:.1em .2em}
+.wp-rec.is-on{box-shadow:inset 0 0 0 .05em rgb(241 196 106/.7),0 0 1.2em rgb(127 232 216/.18)}
+.wp-rec.is-on b{color:#fff}
+/* Week scrubber: the chosen issue is outlined, later weeks fall back. */
+.wp-week{transition:opacity .35s}
+.wp-week.is-sel{box-shadow:inset 0 0 0 .06em rgb(241 196 106/.75);background:rgb(241 196 106/.08)}
+.wp-week.is-after{opacity:.28}
+.role-earlier .wp-row.is-match{background:rgb(127 232 216/.1);box-shadow:inset .12em 0 0 var(--osl-led-cyan)}
+.lines.is-past-week .wall-panel.role-card,.lines.is-past-week .wall-panel.role-best{filter:brightness(.42) saturate(.7)}
+.wall-panel{transition:filter .45s var(--osl-ease-settle)}
+
+/* The room answers the filter with a faint wash: gold for all, cool navy for college, ivory-navy for the NFL. */
+.lines-league-wash{position:absolute;inset:0;z-index:-1;pointer-events:none;mix-blend-mode:screen;opacity:0;transition:opacity .9s var(--osl-ease-settle);
+  background:radial-gradient(70% 55% at 50% 40%,rgb(241 196 106/.10),transparent 70%)}
+.lines.is-inspecting .lines-league-wash{opacity:1}
+.lines[data-league=NCAAF] .lines-league-wash{background:radial-gradient(70% 55% at 50% 40%,rgb(127 232 216/.09),rgb(29 47 78/.12) 60%,transparent 80%)}
+.lines[data-league=NFL] .lines-league-wash{background:radial-gradient(70% 55% at 50% 40%,rgb(255 243 214/.08),rgb(29 47 78/.14) 60%,transparent 80%)}
+
+/* The control bar and the pick strip: smoked glass, gold hairline. */
+.lines-inspect-bar,.lines-pick{position:absolute;left:50%;transform:translateX(-50%);z-index:6;background:var(--osl-glass-bg-strong);border:1px solid var(--osl-glass-border);
+  -webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);box-shadow:0 18px 50px rgb(1 4 10/.6);color:var(--osl-paper)}
+.lines-inspect-bar{bottom:44px;width:max-content;max-width:min(980px,calc(100% - 2 * 240px));display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;padding:10px 14px;animation:lib-in .5s var(--osl-ease-settle)}
+.lines-inspect-bar[hidden],.lines-pick[hidden]{display:none}
+@keyframes lib-in{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translateX(-50%)}}
+.lib-group{display:inline-flex;border:1px solid rgb(198 161 83/.4)}
+.lib-seg,.lib-back,.wbf-pill{appearance:none;background:none;border:0;color:#e9dcbc;cursor:pointer;font:600 12px/1 var(--osl-font-data);letter-spacing:.12em;text-transform:uppercase;padding:9px 12px;min-height:36px}
+.lib-seg+.lib-seg{border-left:1px solid rgb(198 161 83/.3)}
+.lib-seg[aria-pressed=true],.wbf-pill[aria-pressed=true]{background:rgb(127 232 216/.12);color:var(--osl-paper);box-shadow:inset 0 -2px 0 var(--osl-led-cyan)}
+.lib-seg:hover,.lib-back:hover,.wbf-pill:hover{color:var(--osl-paper)}
+.lib-weeks{display:flex;align-items:center;gap:10px}
+.lib-k{font:600 11px/1 var(--osl-font-data);letter-spacing:.18em;text-transform:uppercase;color:var(--osl-gold)}
+.lib-range{width:180px;accent-color:var(--osl-led-gold);cursor:pointer}
+.lib-out{font:600 13px/1.2 var(--osl-font-data);letter-spacing:.08em;text-transform:uppercase;color:var(--osl-led-ivory);white-space:pre;min-width:22ch}
+.lib-back{border-left:1px solid rgb(198 161 83/.3);padding-left:16px}
+.lines-pick{bottom:112px;width:min(640px,calc(100% - 48px));padding:14px 18px 15px;display:grid;grid-template-columns:1fr auto;gap:6px 18px;font:400 15px/1.35 var(--osl-font-body);animation:lib-in .35s var(--osl-ease-settle)}
+.lp-top{grid-column:1/-1;display:flex;gap:14px;align-items:baseline;font:600 11px/1 var(--osl-font-data);letter-spacing:.18em;text-transform:uppercase;color:var(--osl-gold)}
+.lp-best{color:var(--osl-led-gold)}
+.lp-match{grid-column:1;font-size:18px}.lp-match b{font-weight:600}.lp-match span{color:#cfd5de}
+.lp-facts{grid-column:1;display:flex;flex-wrap:wrap;gap:4px 22px;margin:0}
+.lp-facts div{display:flex;gap:7px;align-items:baseline}
+.lp-facts dt{font:600 11px/1 var(--osl-font-data);letter-spacing:.14em;text-transform:uppercase;color:#aab3c2}
+.lp-facts dd{margin:0;font:600 16px/1 var(--osl-font-data);letter-spacing:.04em;color:var(--osl-led-ivory)}
+.lp-result{grid-column:2;grid-row:2/4;align-self:center}
+.lp-badge{display:inline-block;font:600 13px/1 var(--osl-font-data);letter-spacing:.16em;text-transform:uppercase;padding:8px 12px;border:1px solid rgb(255 243 214/.5);color:var(--osl-led-ivory)}
+
+/* ---------- Phone: the room-lit tabbed board ---------- */
+.lines.is-wall.wall-phone-mode .wall-phone{background:var(--osl-room-void)}
+.lines.is-wall.wall-phone-mode.is-titled .wall-phone{pointer-events:auto}
+.wall-phone::before{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;transition:background .8s var(--osl-ease-settle);
+  background:radial-gradient(90% 40% at 50% 12%,rgb(241 196 106/.12),transparent 70%)}
+.lines[data-view=ledger] .wall-phone::before{background:radial-gradient(90% 40% at 50% 12%,rgb(127 232 216/.11),transparent 70%)}
+.lines[data-view=weeks] .wall-phone::before{background:radial-gradient(90% 40% at 50% 12%,rgb(255 243 214/.09),transparent 70%)}
+.wall-phone-room{position:absolute;left:0;right:0;top:0;height:30vh;overflow:hidden}
+.wall-phone-room .wall-phone-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%;filter:brightness(.6) saturate(.95)}
+.wall-phone-room::after{content:"";position:absolute;inset:0;background:linear-gradient(rgb(5 11 20/.35),rgb(5 11 20/.55) 45%,var(--osl-room-void) 100%)}
+.wall-board{position:absolute;left:12px;right:12px;top:max(62px,8vh);display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+.wall-board .wall-panel.flat{border-color:rgb(198 161 83/.35);box-shadow:0 0 0 1px #000,0 10px 30px #02060f}
+.wall-board-bar{display:flex;align-items:center;gap:6px;border-bottom:1px solid rgb(198 161 83/.28)}
+.wall-board-tabs{display:flex;gap:2px}
+.wall-board-tab{appearance:none;background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;color:#d8ccb0;cursor:pointer;font:600 13px/1 var(--osl-font-data);letter-spacing:.16em;text-transform:uppercase;padding:12px 10px 10px;min-height:40px}
+.wall-board-tab[aria-selected=true]{color:var(--osl-paper);border-bottom-color:var(--osl-led-gold)}
+.wall-board-tab:focus-visible,.wbf-pill:focus-visible,.wall-board [data-pick]:focus-visible{outline:2px solid var(--osl-gold);outline-offset:2px}
+.wall-board-bar .lines-hud{position:static;margin-left:auto}
+.wall-board-bar .lines-hud .osl-hud-pill{font-size:11px;padding:7px 10px;letter-spacing:.08em}
+.wall-board-view{display:grid;gap:8px}
+.wall-board-view[hidden]{display:none}
+.wall-board-filter{display:flex;gap:6px}
+.wbf-pill{border:1px solid rgb(198 161 83/.4);border-radius:999px;padding:7px 11px;min-height:32px;font-size:11px}
+.wall-board .role-card [data-pick]{cursor:pointer}
+.wall-board .role-card [data-pick].is-picked{box-shadow:inset 0 0 0 1px var(--osl-led-gold);background:rgb(241 196 106/.08)}
+.wall-board-detail{min-height:52px;padding:8px 10px;background:var(--osl-glass-bg);border:1px solid var(--osl-glass-border);display:grid;grid-template-columns:1fr auto;gap:3px 10px;font:400 13px/1.3 var(--osl-font-body);color:var(--osl-paper)}
+.wall-board-detail[hidden]{display:none}
+.wbd-hint{grid-column:1/-1;align-self:center;color:#b8c0cc;font-size:12px}
+.wall-board-detail .lp-top{font-size:10px;gap:10px}
+.wall-board-detail .lp-match{font-size:14px}
+.wall-board-detail .lp-facts{gap:2px 12px}.wall-board-detail .lp-facts dd{font-size:13px}.wall-board-detail .lp-facts dt{font-size:10px}
+.wall-board-detail .lp-badge{font-size:11px;padding:6px 8px}
+.wall-board .wall-phone-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.wall-board .wall-panel.flat.role-weeks .wp-weeks{gap:4px}
+.wall-board .wall-panel.flat.role-earlier .wp-list{grid-auto-rows:20px}
+
+@media(prefers-reduced-motion:reduce){
+ .lines-inspect-bar,.lines-pick{animation:none}
+ .wp-col,.wp-week,.wall-panel,.lines-league-wash,.wall-phone::before{transition:none}
+ .lines.is-wall.is-titled .lines-copy .lines-inspect-btn{animation:none;opacity:1}
+}
+html.osl-motion-paused .lines-inspect-bar,html.osl-motion-paused .lines-pick{animation:none}
+
+/* Fix (pre-existing): on phones the closing lockup was pushed right, because
+   `transform:none!important` cancels the translate(-50%) that centred it. Centre it
+   with auto margins instead. */
+@media(max-width:760px){.lines.is-wall .lines-copy{left:0;right:0;margin-inline:auto}}
+.lines.is-wall.wall-phone-mode .lines-copy{left:0;right:0;margin-inline:auto}
+.wall-board .wp-rec b{font-size:1.7em;white-space:nowrap}
+
+/* Fix (pre-existing): the "Analysis and a public record, not wagering advice." note
+   is in the markup but never appeared in wall mode (its --copy stayed 0). It now
+   arrives with the title, and stays put while inspecting. */
+.lines.is-wall .lines-note{opacity:0;transition:opacity .8s var(--osl-ease-settle) 1s;color:#a3adbf}
+.lines.is-wall.is-titled .lines-note{opacity:1}
+.lines.is-wall.wall-phone-mode .lines-note{display:none}
+@media(prefers-reduced-motion:reduce){.lines.is-wall .lines-note{transition:none}}
+
+/* ==========================================================================
+   Review round (2026-11-29)
+   ========================================================================== */
+/* Bottom tiles: the team on its own line, the line beneath, so no name is cut. */
+.wall-panel .wp-tile{display:grid;grid-template-columns:auto;justify-items:center;align-content:center;gap:.08em;white-space:nowrap;line-height:1;height:100%;font-size:.86em}
+.wall-panel .wp-tile .tm{overflow:visible;letter-spacing:.06em;max-width:100%}
+.wall-panel .wp-tile .sub{display:flex;gap:.7em;align-items:center;font-size:.78em}
+.wall-panel .wp-tile .rs{padding:.04em .3em}
+/* No POSTED marks anywhere on the wall. */
+.wp-row[data-state=posted] .rs{border-color:transparent;background:none}
+.lp-badge[hidden]{display:none}
+
+/* Inspection bar: two rows, so the scrubber readout never runs past the glass. */
+.lines-inspect-bar{flex-direction:column;align-items:stretch;gap:10px;max-width:min(860px,calc(100% - 2 * 200px));padding:12px 16px}
+.lib-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px}
+.lib-weeks{flex:1;min-width:0}
+.lib-range{flex:1;min-width:120px;width:auto}
+.lib-out{white-space:normal;min-width:0;display:grid;gap:3px;font-size:12px;line-height:1.15;flex:none;width:19ch}
+.lib-out b{font-weight:600;color:var(--osl-led-ivory)}
+.lib-out span{color:#c9bf9f;letter-spacing:.1em}
+.lib-row-foot{border-top:1px solid rgb(198 161 83/.22);padding-top:8px;justify-content:space-between}
+.lib-row-foot .lib-back{border-left:0;padding-left:0}
+.lib-hint{font:600 11px/1 var(--osl-font-data);letter-spacing:.16em;text-transform:uppercase;color:#8f97a6}
+.lib-enter{display:inline-flex;gap:8px;align-items:center;color:var(--osl-paper);text-decoration:none;font:600 12px/1 var(--osl-font-data);letter-spacing:.16em;text-transform:uppercase;border:1px solid rgb(198 161 83/.6);padding:9px 13px;transition:border-color .3s,background .3s}
+.lib-enter span{color:#dec894}
+.lib-enter:hover{border-color:var(--osl-led-gold);background:rgb(198 161 83/.08)}
+/* Drag to pan. */
+.lines.is-inspecting .wall-scene{cursor:grab;touch-action:none}
+.lines.is-inspecting.is-dragging .wall-scene,.lines.is-inspecting.is-dragging .wall-scene [data-pick]{cursor:grabbing}
+.lines.is-dragging{user-select:none;-webkit-user-select:none}
+
+/* The closing title is the canonical OneShotLines lockup. */
+.lines-title .lines-lockup{display:block;width:clamp(300px,30vw,500px);height:auto;margin:0 auto}
+.lines.is-wall .lines-title .lines-lockup{opacity:0}
+.lines.is-wall.is-titled .lines-title .lines-lockup{animation:lt-up .8s cubic-bezier(.2,.7,.2,1) .1s forwards}
+@media(max-width:760px){.lines-title .lines-lockup{width:min(78vw,340px)}}
+@media(prefers-reduced-motion:reduce){.lines.is-wall.is-titled .lines-title .lines-lockup{animation:none;opacity:1}}
+html.osl-motion-paused .lines.is-wall.is-titled .lines-title .lines-lockup{animation:none;opacity:1}
+.lib-out{width:auto;min-width:23ch}.lib-out b,.lib-out span{white-space:nowrap}
+.lines-pick{bottom:150px}
+
+/* Read the story (2026-11-30): sits beside Inspect the wall, same outline style; stays visible on phones and offline */
+.lines .copy .lines-actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;justify-self:center;margin-top:16px}
+.lines .copy .lines-actions .lines-inspect-btn{margin-top:0}
+.lines .copy .lines-story-btn{display:inline-block;text-decoration:none}
+.lines.is-offline .lines-story-btn,.lines.wall-phone-mode .lines-story-btn{display:inline-block}
+.lines.is-wall .lines-copy .lines-story-btn{opacity:0}
+.lines.is-wall.is-titled .lines-copy .lines-story-btn{animation:lt-up .6s cubic-bezier(.2,.7,.2,1) 1s forwards}
+@media (prefers-reduced-motion:reduce){.lines.is-wall.is-titled .lines-copy .lines-story-btn{animation:none;opacity:1}}

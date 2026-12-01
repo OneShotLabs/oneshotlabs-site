@@ -1,0 +1,158 @@
+/* Musings layout v2 (2026-11-30 preview): compact masthead, Perspectives first, Evolutions as a
+   side-by-side navy band, condensed Studio, View Finder as a series strip. Loaded last; scoped to main.ml. */
+
+/* 1 · Masthead: title + one-line dek + section index. */
+main.ml .star-masthead{height:300px}
+main.ml .star-masthead .masthead>div{top:64px}
+main.ml .star-masthead .masthead h1{font-size:104px;line-height:1}
+main.ml .ml-index{display:flex!important;position:static!important;gap:28px;margin-top:22px;background:none!important;box-shadow:none!important;height:auto!important;opacity:1!important;visibility:visible!important;transform:none!important}
+main.ml .ml-index a{display:inline-block!important;font-size:12px;letter-spacing:1.6px;text-transform:uppercase;color:var(--navy);text-decoration:none;padding-bottom:4px;border-bottom:1px solid #c6a15380}
+main.ml .ml-index a:hover,main.ml .ml-index a:focus-visible{border-bottom-color:#c6a153}
+main.ml .section-title{scroll-margin-top:24px}
+main.ml section[id]{scroll-margin-top:12px}
+
+/* 2 · Perspectives: two identical cards at every width (David, 2026-11-30). */
+main.ml #perspectives{border-top:1px solid var(--line)}
+main.ml #perspectives .stories{grid-template-columns:repeat(2,minmax(0,1fr));gap:48px;align-items:stretch}
+main.ml #perspectives .story{display:flex!important;flex-direction:column;min-width:0}
+main.ml #perspectives .story>.perspective-figure{margin:0 0 18px;width:100%}
+main.ml #perspectives .story>.perspective-figure .image-link{display:block;width:100%;aspect-ratio:16/10;overflow:hidden}
+main.ml #perspectives .story>.perspective-figure img{display:block;width:100%!important;max-width:100%;height:100%!important;object-fit:cover;margin:0}
+main.ml #perspectives .story figcaption{margin-top:8px}
+main.ml #perspectives .story h3{font-size:30px!important;line-height:1.1;letter-spacing:-.5px}
+main.ml #perspectives .story>p:not(.kicker):not(.meta){font-size:18px!important;line-height:1.45}
+main.ml #perspectives .story>.meta{margin-top:auto;padding-top:14px}
+
+/* 3 · Evolutions. Shared header: Bodoni Moda italic, as the essay's "№ 02", between gold hairlines. */
+main.ml .ml-evo-title{display:flex;align-items:center;justify-content:center;gap:24px;margin:0;font:italic 400 46px/1 Bodoni,Georgia,serif;letter-spacing:-.01em;text-transform:none}
+main.ml .ml-evo-rule{width:72px;height:1px;background:linear-gradient(90deg,transparent,#c5a059)}
+main.ml .ml-evo-rule:last-child{transform:scaleX(-1)}
+main.ml .ml-evo-head{display:block;text-align:center;margin-bottom:34px}
+main.ml .ml-evo-dek{margin:12px 0 0;font-size:15px;letter-spacing:.02em}
+main.ml .ml-evo-no{margin:0 0 6px;font:italic 400 26px/1 Bodoni,Georgia,serif}
+main.ml .ml-evo .evolution-cover{height:auto;aspect-ratio:3/2;margin:0}
+main.ml .ml-evo .evolution-cover--lines>img{object-position:50% 50%;filter:none}
+main.ml .ml-evo .fabric-lockup{inset:50% 0 auto;transform:translateY(-50%)}
+main.ml .ml-evo .fabric-word{font-size:clamp(96px,10.5vw,150px)}
+main.ml .ml-evo .evolution-deck .kicker{font-size:10.5px;letter-spacing:1.8px;margin:0 0 10px}
+main.ml .ml-evo .evolution-deck>p:not(.kicker):not(.ml-evo-no){font-size:17px;line-height:1.45;margin:0 0 16px}
+main.ml .ml-evo .evolution-deck{display:flex;flex-direction:column;align-items:flex-start}
+main.ml .ml-evo .evolution-deck .read{margin-top:auto}
+main.ml .evolution-deck+.evolution-cover{margin-top:0}
+main.ml .ml-evo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px}
+main.ml .ml-evo{display:grid;grid-template-rows:auto 1fr;min-width:0}
+
+/* Evolutions treatment (David chose B, 2026-11-30) · Framed diptych: stays on the cream page; each experience is a navy plate with its caption inside. */
+main.ml .evo-b{margin:0;padding:52px 0 56px;background:none;border-top:1px solid var(--line);border-bottom:1px solid var(--navy)}
+main.ml .evo-b .ml-evo-title{color:var(--navy)}
+main.ml .evo-b .ml-evo-dek{color:var(--muted)}
+main.ml .evo-b .ml-evo{background:#0d1a2e;box-shadow:0 0 0 1px #c5a05959,0 18px 40px -28px #0d1a2e99}
+main.ml .evo-b .evolution-deck{padding:24px 28px 28px;color:#e8e3d8}
+main.ml .evo-b .ml-evo-no{color:#e3c88f}
+main.ml .evo-b .evolution-deck .kicker{color:#b9a27a}
+main.ml .evo-b .evolution-deck>p:not(.kicker):not(.ml-evo-no){color:#e8e3d8}
+main.ml .evo-b .read{color:#fffdf8;border-bottom-color:#c6a153}
+
+/* 4 · Studio: slim banner, featured film, 4-up film row, View Finder strip. */
+main.ml #studio{border-top:0}
+main.ml .ml-film-row{grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;padding-bottom:40px}
+main.ml .ml-film-row .story{border-top:0!important;padding-top:0!important;display:flex;flex-direction:column}
+main.ml .ml-film-row .story:before{display:none}
+main.ml .ml-film-row .story>.image-link{aspect-ratio:16/9;margin-bottom:14px}
+main.ml .ml-film-row .story .kicker{font-size:9.5px;margin-bottom:6px}
+main.ml .ml-film-row .story h3{font-size:20px;line-height:1.18;min-height:0}
+main.ml .ml-film-row .story>p:not(.kicker):not(.meta){display:none}
+main.ml .ml-film-row .story .meta{margin:10px 0 10px}
+main.ml .ml-film-row .film-badge{transform:scale(.82);transform-origin:0 100%}
+main.ml .ml-series{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:40px;align-items:center;border-top:1px solid var(--line);padding:32px 0 40px}
+main.ml .ml-series>.vf-preview{margin:0}
+main.ml .ml-series h3{font-size:30px;min-height:0}
+main.ml .ml-series p:not(.kicker):not(.meta){max-width:32em}
+
+@media(max-width:1100px){main.ml .ml-film-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){
+  main.ml #perspectives .stories{gap:28px}
+  main.ml #perspectives .story h3{font-size:24px!important}
+  main.ml #perspectives .story>p:not(.kicker):not(.meta){font-size:16px!important}
+  main.ml .ml-evo-grid{grid-template-columns:1fr;gap:40px}
+  main.ml .ml-series{grid-template-columns:1fr;gap:20px}
+}
+@media(max-width:600px){
+  main.ml .star-masthead{height:250px}
+  main.ml .star-masthead .masthead>div{top:44px}
+  main.ml .star-masthead .masthead h1{font-size:60px}
+  main.ml .ml-index{gap:18px;margin-top:16px}
+  main.ml .ml-index a{font-size:11px;letter-spacing:1.3px}
+  main.ml #perspectives .stories{grid-template-columns:1fr;gap:40px}
+  main.ml #perspectives .story h3{font-size:27px!important}
+  main.ml #perspectives .story>p:not(.kicker):not(.meta){font-size:17px!important}
+  main.ml .ml-evo-title{font-size:36px;gap:16px}
+  main.ml .ml-evo-rule{width:40px}
+  main.ml .ml-evo .evolution-cover{aspect-ratio:4/3}
+  main.ml .ml-evo .evolution-cover--lines>img{object-position:34% 50%}
+  main.ml .ml-evo .fabric-word{font-size:104px}
+  main.ml .ml-film-row{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:23px;gap:16px;margin:0 -23px;padding:0 23px 32px;scrollbar-width:none}
+  main.ml .ml-film-row::-webkit-scrollbar{display:none}
+  main.ml .ml-film-row .story{flex:0 0 72%;scroll-snap-align:start}
+}
+
+/* v10 · shared section header (Musings eyebrow, Bodoni italic title between gold rules, tick, tagline) */
+main.ml header.ml-head{height:auto;justify-content:flex-start;display:flex;flex-direction:column;align-items:center;text-align:center;padding:46px 0 40px;margin:0 0 34px;border-top:1px solid #c6a153;border-bottom:1px solid #c6a15366}
+main.ml .ml-head-eyebrow{display:flex;align-items:center;gap:18px;margin:0 0 10px;font:600 12px/1 Source,Arial,sans-serif;letter-spacing:.42em;text-transform:uppercase;color:var(--navy)}
+main.ml .ml-head-eyebrow span:nth-child(2){margin-right:-.42em}
+main.ml .ml-head-eyebrow .ml-head-rule{width:56px}
+main.ml .ml-head-title{display:flex;align-items:center;justify-content:center;gap:40px;margin:0;font:italic 400 84px/1.08 Bodoni,Didot,Georgia,serif;letter-spacing:-.015em;text-transform:none;color:var(--navy);scroll-margin-top:24px}
+main.ml .ml-head-title .ml-head-word{padding:0 .06em}
+main.ml .ml-head-rule{display:block;width:150px;height:1px;background:#c6a153;flex:none}
+main.ml .ml-head-tick{display:block;width:68px;height:1px;background:#c6a153;margin:14px 0 18px}
+main.ml .ml-head-dek{margin:0;font:400 21px/1.4 Source,Arial,sans-serif;letter-spacing:.005em;color:var(--navy)}
+main.ml #perspectives,main.ml #studio{border-top:0}
+main.ml .evo-b{border-top:0;border-bottom:0;padding:0 0 56px}
+main.ml .ml-studio .film-feature{margin-top:0}
+main.ml .about{border-top:1px solid #c6a153}
+@media (max-width:900px){
+  main.ml header.ml-head{padding:38px 0 32px}
+  main.ml .ml-head-title{font-size:64px;gap:26px}
+  main.ml .ml-head-title .ml-head-rule{width:90px}
+}
+@media (max-width:600px){
+  main.ml header.ml-head{padding:30px 0 26px;margin-bottom:26px}
+  main.ml .ml-head-eyebrow{font-size:11px;gap:12px}
+  main.ml .ml-head-eyebrow .ml-head-rule{width:34px}
+  main.ml .ml-head-title{font-size:46px;gap:14px}
+  main.ml .ml-head-title .ml-head-rule{width:36px}
+  main.ml .ml-head-tick{width:48px;margin:10px 0 14px}
+  main.ml .ml-head-dek{font-size:17px;padding:0 12px}
+}
+main.ml #perspectives{border-bottom:0}
+
+/* v15 · cream header, framed: gold hairline box with stronger corner brackets (default);
+   ?head=double → double-rule frame with notched corners */
+main.ml header.ml-head{position:relative;border:1px solid #c6a15359;margin:8px 0 38px;padding:48px 40px 42px;background:#fffaf0}
+main.ml header.ml-head::before,main.ml header.ml-head::after{content:"";position:absolute;inset:-5px;pointer-events:none;
+  --c:#b48a3c;--l:26px;--w:2px;
+  background:
+    linear-gradient(var(--c),var(--c)) top left/var(--l) var(--w),
+    linear-gradient(var(--c),var(--c)) top left/var(--w) var(--l),
+    linear-gradient(var(--c),var(--c)) top right/var(--l) var(--w),
+    linear-gradient(var(--c),var(--c)) top right/var(--w) var(--l),
+    linear-gradient(var(--c),var(--c)) bottom left/var(--l) var(--w),
+    linear-gradient(var(--c),var(--c)) bottom left/var(--w) var(--l),
+    linear-gradient(var(--c),var(--c)) bottom right/var(--l) var(--w),
+    linear-gradient(var(--c),var(--c)) bottom right/var(--w) var(--l);
+  background-repeat:no-repeat}
+main.ml header.ml-head::after{display:none}
+main.ml.ml-head-double header.ml-head{border:0;background:#fffaf0;box-shadow:inset 0 0 0 1px #c6a153,inset 0 0 0 5px #fffaf0,inset 0 0 0 6px #c6a15373}
+main.ml.ml-head-double header.ml-head::before{inset:-1px;--l:14px;--w:14px;--c:var(--cream)}
+main.ml.ml-head-double header.ml-head::after{display:block;inset:-1px;background:
+  radial-gradient(circle at 0 0,transparent 13px,#c6a153 13px,#c6a153 14px,transparent 14px) top left/15px 15px no-repeat,
+  radial-gradient(circle at 100% 0,transparent 13px,#c6a153 13px,#c6a153 14px,transparent 14px) top right/15px 15px no-repeat,
+  radial-gradient(circle at 0 100%,transparent 13px,#c6a153 13px,#c6a153 14px,transparent 14px) bottom left/15px 15px no-repeat,
+  radial-gradient(circle at 100% 100%,transparent 13px,#c6a153 13px,#c6a153 14px,transparent 14px) bottom right/15px 15px no-repeat}
+main.ml #perspectives,main.ml #evolutions,main.ml #studio{padding-top:28px}
+main.ml .about{margin-top:20px}
+@media (max-width:600px){
+  main.ml header.ml-head{padding:32px 14px 28px;margin-bottom:28px}
+  main.ml header.ml-head::before{--l:18px}
+  main.ml .ml-head-title .ml-head-rule{display:none}
+}

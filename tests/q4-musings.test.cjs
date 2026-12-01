@@ -25,7 +25,7 @@ assert.match(shell, /rel="canonical" href="https:\/\/oneshotlens\.com\/musings\/
 const index = read('musings.html');
 assert.match(index, /id="lead"/);
 assert.match(index, /id="studio"/);
-assert.match(index, />Studio<\/h2>/);
+assert.match(index, /<h2 class="ml-head-title" id="studio-heading">[\s\S]*?>Studio<\/span>/);
 assert.match(index, /<span class="quarter-mark" aria-label="Q4">/);
 assert.ok(index.indexOf('id="lead"') < index.indexOf('id="studio"'), 'lead perspective remains pinned above Studio work');
 

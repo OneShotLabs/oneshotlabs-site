@@ -34,7 +34,7 @@ assert.match(index, /The loudest story about AI is what it may take away\. The m
 // The index shows an optimized JPG copy of the same approved art (2026-11 mobile pass).
 assert.match(index, /assets\/editorial\/ai-has-a-branding-problem-hero-v2\.(png|jpg)/);
 assert.match(index, /systems-thinkers-netflix/);
-assert.match(index, /View Finder · Edition 001/);
+assert.match(index, /View Finder · A series · Edition 001/);
 assert.match(index, /All opinions expressed here are my own and do not reflect the views of my employer\./);
 
 const manifest = JSON.parse(read('posts/manifest.json'));

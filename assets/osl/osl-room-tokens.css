@@ -1,0 +1,138 @@
+/* ==========================================================================
+   OneShotLines Shared Architectural Room Tokens & UI Primitives
+   Shared by Build A (/ai#the-lines) and Build B (/musings/one-shot-lines/)
+   ========================================================================== */
+
+/* Self-hosted data face (SIL OFL 1.1, licence beside the font). No font CDN. */
+@font-face {
+  font-family: 'Barlow Condensed';
+  src: url('/assets/musings/BarlowCondensed-SemiBold.woff') format('woff');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* Architectural Room Palette */
+  --osl-room-void: #050B14;
+  --osl-room-navy: #0B1927;
+  --osl-brand-navy: #1D2F4E;
+  --osl-paper: #FFFDF8;
+  --osl-paper-muted: #F5F5F0;
+  --osl-gold: #C6A153;
+  --osl-gold-trim: #C5A059;
+
+  /* LED Emitter Palette */
+  --osl-led-gold: #F1C46A;
+  --osl-led-ivory: #FFF3D6;
+  --osl-led-cyan: #7FE8D8;
+  --osl-led-claret: #9E4A36;
+  --osl-led-claret-text: #E58D78; /* AA legible on #0B1927 */
+  --osl-led-stone: #B9B2A2;
+
+  /* Unified Typography (Self-Hosted) */
+  --osl-font-display: 'Bodoni Moda', Georgia, 'Times New Roman', serif;
+  --osl-font-data: 'Barlow Condensed', 'Source Sans 3', system-ui, sans-serif;
+  --osl-font-body: 'Source Sans 3', system-ui, -apple-system, sans-serif;
+
+  /* Smoked Glass Surfaces */
+  --osl-glass-bg: rgba(7, 15, 28, 0.84);
+  --osl-glass-bg-strong: rgba(5, 11, 20, 0.92);
+  --osl-glass-border: rgba(198, 161, 83, 0.34);
+  --osl-glass-border-hover: rgba(241, 196, 106, 0.72);
+
+  /* Shared Motion Language */
+  --osl-ease-settle: cubic-bezier(0.22, 1, 0.36, 1);
+  --osl-ease-aperture: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+/* Unified Result Badges (Site Ledger Direction: Navy Win / Claret Miss / Stone Push) */
+.osl-badge-win,
+[data-result="W"] .osl-result-badge {
+  background-color: var(--osl-brand-navy);
+  color: var(--osl-paper);
+  border: 1px solid rgba(127, 232, 216, 0.38);
+}
+
+.osl-badge-miss,
+[data-result="L"] .osl-result-badge {
+  background-color: rgba(158, 74, 54, 0.14);
+  color: var(--osl-led-claret-text);
+  border: 1px solid var(--osl-led-claret);
+}
+
+.osl-badge-push,
+[data-result="P"] .osl-result-badge {
+  background-color: rgba(185, 178, 162, 0.10);
+  color: var(--osl-led-stone);
+  border: 1px solid var(--osl-led-stone);
+}
+
+.osl-best-ring {
+  box-shadow: 0 0 0 1.5px var(--osl-led-gold), 0 0 18px rgba(241, 196, 106, 0.24);
+}
+
+/* Shared Quiet HUD Pill (Pause motion / Peek wall) */
+.osl-hud-cluster {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.osl-hud-pill {
+  appearance: none;
+  font-family: var(--osl-font-data);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--osl-paper);
+  background: var(--osl-glass-bg-strong);
+  border: 1px solid var(--osl-glass-border);
+  border-radius: 999px;
+  padding: 8px 14px;
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: border-color 180ms var(--osl-ease-settle),
+              background-color 180ms var(--osl-ease-settle),
+              color 180ms var(--osl-ease-settle);
+}
+
+.osl-hud-pill:hover {
+  border-color: var(--osl-glass-border-hover);
+  color: var(--osl-led-ivory);
+}
+
+.osl-hud-pill[aria-pressed="true"] {
+  border-color: var(--osl-led-gold);
+  color: var(--osl-led-gold);
+}
+
+.osl-hud-pill:focus-visible,
+.osl-focusable:focus-visible {
+  outline: 2px solid var(--osl-gold);
+  outline-offset: 2px;
+}
+
+/* Live Indicator Pip (Build B separated live-season screen) */
+.osl-live-pip {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--osl-led-cyan);
+  box-shadow: 0 0 8px var(--osl-led-cyan);
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .osl-hud-pill {
+    transition: none;
+  }
+}
