@@ -103,8 +103,12 @@ const panels=[];let beat=-1,ignited=false,igniteTimers=[],pipeTimer=0,pipeStep=0
 let track=null,quadF=-1;
 Promise.all([fetch(BASE+'wall.json').then(r=>r.json()),fetch(BASE+'glide-track.json?v=20261129h').then(r=>r.ok?r.json():null).catch(()=>null)]).then(([layout,tr])=>{
   track=tr&&tr.frames&&tr.frames.length===N?tr.frames:null;
+  // Phones and tablets (2026-12-01): size each screen from how large the wall actually appears,
+  // not a fixed 4K. At 3x density the fixed sizes needed ~1 GB of layer memory and iOS killed the tab.
+  // About 1.5x the on-screen size stays sharp; desktop keeps the approved density.
+  const lean=matchMedia('(pointer:coarse)').matches||innerWidth<700,ws=Math.max(innerWidth/(layout.w||2560),innerHeight/(layout.h||1440)),kCap=lean?Math.max(.45,ws*1.5):Infinity;
   layout.panels.forEach((p,li)=>{
-    const q=p.quad,w=dist(q[0],q[1]),h=dist(q[0],q[3]),k=SCALE[p.role]||2,lw=Math.round(w*k),lh=Math.round(h*k);
+    const q=p.quad,w=dist(q[0],q[1]),h=dist(q[0],q[3]),k=Math.min(SCALE[p.role]||2,kCap),lw=Math.round(w*k),lh=Math.round(h*k);
     const n=el('div',`screen role-${p.role}`),led=el('div','led'),ring=el('i','ring');n.append(ring);
     n.style.width=lw+'px';n.style.height=lh+'px';n.style.transform=matrix3d(lw,lh,q);
     led.style.fontSize=(lh*(FONT[p.role]||.105)).toFixed(1)+'px';wallEl.append(n);
