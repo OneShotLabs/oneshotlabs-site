@@ -31,7 +31,7 @@ const styleCache=new WeakMap();
 function setStyle(node,k,v){v=typeof v==='number'?String(Math.round(v*1e4)/1e4):v;let m=styleCache.get(node);if(!m)styleCache.set(node,m=new Map());if(m.get(k)===v)return;m.set(k,v);if(k==='transform')node.style.transform=v;else node.style.setProperty(k,v);}
 const half=v=>String(Math.abs(v)).replace('.5','½').replace(/^0½$/,'½');
 const margin=m=>m>0?'+'+half(m):m<0?'−'+half(m):'';
-const rec=t=>t.P?`${t.W}–${t.L}–${t.P}`:`${t.W}–${t.L}`;
+const rec=t=>!t?'—':t.P?`${t.W}–${t.L}–${t.P}`:`${t.W}–${t.L}`;
 
 function cell(el,text,at){el.textContent='';cells.push({el,text,at,shown:null});}
 // The board reads the OneShotLines feed (schemaVersion 1). Feed strings are
@@ -42,7 +42,7 @@ const price=v=>v==null?'':v>0?'+'+v:'−'+Math.abs(v);
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;};
 const dots=panel=>{panel.replaceChildren();const d=el('div','led-dots');panel.append(d);return d;};
 const head=(box,left,right)=>{const h=el('div','led-head');h.append(el('span',null,left),el('small',null,right));box.append(h);return h;};
-function validFeed(f){return f&&f.schemaVersion===1&&typeof f.issue==='string'&&typeof f.dates==='string'&&f.season&&['all','college','nfl','bestBet'].every(k=>f.season[k]&&['W','L','P'].every(x=>Number.isInteger(f.season[k][x])))&&Array.isArray(f.current)&&Array.isArray(f.recent);}
+function validFeed(f){return f&&f.schemaVersion===1&&typeof f.issue==='string'&&typeof f.dates==='string'&&f.season&&['all','college','nfl'].every(k=>f.season[k]&&['W','L','P'].every(x=>Number.isInteger(f.season[k][x])))&&Array.isArray(f.current)&&Array.isArray(f.recent);}
 function build(f){
   const card=section.querySelector('[data-panel="card"]'),ledger=section.querySelector('[data-panel="ledger"]'),side=section.querySelector('[data-panel="weeks"]');
   // Centre: the current card, in card order, with the posted line and its recorded price.
@@ -60,7 +60,7 @@ function build(f){
   // Left: the season ledger, straight from the feed.
   const s=f.season,graded=s.all.W+s.all.L;box=dots(ledger);head(box,'The ledger','2026');
   const big=el('div','ledger-big','0–0–0');box.append(big,el('div','ledger-sub','Every pick · against the posted line'));
-  for(const [k,v] of [['College',rec(s.college)],['NFL',rec(s.nfl)],['Best bet ★',rec(s.bestBet)],['Cover rate',graded?Math.round(100*s.all.W/graded)+'%':'—']]){const line=el('div','ledger-line'),a=el('span'),b=el('b');line.append(a,b);box.append(line);cell(a,k,.2);cell(b,v,.205);}
+  for(const [k,v] of [['College',rec(s.college)],['NFL',rec(s.nfl)],...(s.bestBet?[['Best bet ★',rec(s.bestBet)]]:[]),['Cover rate',graded?Math.round(100*s.all.W/graded)+'%':'—']]){const line=el('div','ledger-line'),a=el('span'),b=el('b');line.append(a,b);box.append(line);cell(a,k,.2);cell(b,v,.205);}
   counters.push({el:big,t:s.all,a:.2,b:.33});
   // Right: graded picks before this card. The feed's recent list overlaps the
   // current card, so anything already on the centre panel is left out here.
@@ -93,7 +93,7 @@ function buildWall(f){
   const s=f.season;led.replaceChildren();wh(led,'The ledger','2026');
   const big=el('div','ws-big','0–0–0');led.append(big,el('div','ws-sub','Every pick · posted line'));counters.push({el:big,t:s.all,a:.52,b:.62});
   const split=el('div','ws-split');led.append(split);
-  for(const [k,v] of [['College',rec(s.college)],['NFL',rec(s.nfl)],['Best bet ★',rec(s.bestBet)]]){const d=el('div'),a=el('span'),b=el('b');d.append(a,b);split.append(d);cell(a,k,.54);cell(b,v,.545);}
+  for(const [k,v] of [['College',rec(s.college)],['NFL',rec(s.nfl)],...(s.bestBet?[['Best bet ★',rec(s.bestBet)]]:[])]){const d=el('div'),a=el('span'),b=el('b');d.append(a,b);split.append(d);cell(a,k,.54);cell(b,v,.545);}
   const shown=new Set(f.current.map(p=>p.id)),earlier=f.recent.filter(p=>!shown.has(p.id)).slice(0,5);
   ear.replaceChildren();wh(ear,'Earlier','Graded');const list=el('div','ws-list');ear.append(list);
   earlier.forEach((p,k)=>{const {r,rs}=wsRow(p,.56+k*.008,false);r.dataset.result=p.result||'';cell(rs,p.result==='W'?'Cover':p.result==='L'?'Miss':p.result==='P'?'Push':'',.566+k*.008);list.append(r);});

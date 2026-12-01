@@ -14,7 +14,7 @@ const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),seg=(v,a,b)=>clamp((v-a)/(b-a
 const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,out=t=>1-Math.pow(1-t,3);
 const el=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n;};
 const half=v=>String(Math.abs(v)).replace('.5','½').replace(/^0½$/,'½'),margin=m=>m>0?'+'+half(m):m<0?'−'+half(m):'';
-const rec=t=>t.P?`${t.W}–${t.L}–${t.P}`:`${t.W}–${t.L}`,price=v=>v==null?'':v>0?'+'+v:'−'+Math.abs(v);
+const rec=t=>!t?'—':t.P?`${t.W}–${t.L}–${t.P}`:`${t.W}–${t.L}`,price=v=>v==null?'':v>0?'+'+v:'−'+Math.abs(v);
 const GLYPHS='0123456789ABCDEFGHJKLMNPRSTUVWXYZ+−½';
 // The timeline, in pinned progress p. The screens resolve fast: the whole wall
 // ignites within T.ig, fills within a few hundredths, and every pick is graded
@@ -93,8 +93,8 @@ const ROLES={
   // College and NFL records, large and side by side; best bet and cover rate as a footnote.
   splits(box,f,t){head(box,'By league','2026 · W–L–P');const s=f.season,g=s.all.W+s.all.L,pair=el('div','wp-pair');box.append(pair);
     for(const [k,v,lg] of [['College',rec(s.college),'NCAAF'],['NFL',rec(s.nfl),'NFL']]){const c=el('div','wp-rec');c.dataset.league=lg;const a=el('span','k'),b=el('b');c.append(a,b);pair.append(c);cell(a,k,t);cell(b,v,t+.004);}
-    const foot=el('div','wp-foot');box.append(foot);cell(foot,`Best bet ★ ${rec(s.bestBet)}  ·  Cover rate ${g?Math.round(100*s.all.W/g)+'%':'—'}`,t+.008);},
-  best(box,f,t){const p=f.current.find(p=>p.bestBet)||f.current[0];if(!p)return;box.dataset.pick=p.id;box.dataset.league=p.league;picks.set(p.id,p);head(box,'Best bet ★',`Issue ${f.issue}`);
+    const foot=el('div','wp-foot');box.append(foot);cell(foot,`${s.bestBet?`Best bet ★ ${rec(s.bestBet)}  ·  `:''}Cover rate ${g?Math.round(100*s.all.W/g)+'%':'—'}`,t+.008);},
+  best(box,f,t){const bb=f.current.find(p=>p.bestBet),p=bb||f.current[0];if(!p)return;box.dataset.pick=p.id;box.dataset.league=p.league;picks.set(p.id,p);head(box,bb?'Best bet ★':'Featured pick',`Issue ${f.issue}`);
     const a=el('div','wp-feature');box.append(a);cell(a,p.teamShort,t);
     const l=el('div','wp-fline');box.append(l);cell(l,`${p.postedLineDisplay} ${price(p.price)}  ${p.homeAway==='home'?'vs':'at'} ${p.opponentShort}`,t+.004);
     const sc=el('div','wp-score');box.append(sc);const r=el('div','wp-result');box.append(r);
