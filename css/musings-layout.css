@@ -180,10 +180,10 @@ main.ml .about{margin-top:20px}
    with a gold leader running out to the dek. Roughly 40% of the framed header's height. */
 main.ml.ml-head-run header.ml-head{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"title dek";align-items:baseline;column-gap:28px;text-align:left;margin:0 0 34px;padding:18px 0 0;border:0;border-top:1px solid var(--navy);background:none;box-shadow:none}
 main.ml.ml-head-run header.ml-head::before,main.ml.ml-head-run header.ml-head::after{display:none}
-main.ml.ml-head-run .ml-head-title{grid-area:title;display:flex;align-items:center;justify-content:flex-start;gap:22px;min-width:0;font-size:50px;line-height:1.1}
+main.ml.ml-head-run .ml-head-title{grid-area:title;display:flex;align-items:baseline;justify-content:flex-start;gap:22px;min-width:0;font-size:50px;line-height:1.1}
 main.ml.ml-head-run .ml-head-title .ml-head-word{padding:0 .08em 0 0;flex:none}
 main.ml.ml-head-run .ml-head-title .ml-head-rule:first-child{display:none}
-main.ml.ml-head-run .ml-head-title .ml-head-rule:last-child{display:block;flex:1 1 auto;width:auto;min-width:40px;position:relative;top:.12em;background:#c6a153}
+main.ml.ml-head-run .ml-head-title .ml-head-rule:last-child{display:block;flex:1 1 auto;width:auto;min-width:40px;align-self:baseline;position:relative;top:0;background:#c6a153}
 main.ml.ml-head-run .ml-head-tick,main.ml.ml-head-run .ml-head-eyebrow{display:none}
 main.ml.ml-head-run .ml-head-dek{grid-area:dek;white-space:nowrap;font-size:17px;line-height:1.35;color:var(--muted);text-align:right}
 main.ml.ml-head-run #perspectives,main.ml.ml-head-run #evolutions,main.ml.ml-head-run #studio{padding-top:44px}
