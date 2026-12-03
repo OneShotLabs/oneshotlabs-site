@@ -174,3 +174,35 @@ main.ml .about{margin-top:20px}
 .olc-led .pip{display:inline-block;width:.55em;height:.55em;border-radius:50%;background:#7fe8d8;box-shadow:0 0 .6em #7fe8d8}
 /* Match the photographed screens: a touch dimmer and softer than raw type (a grid overlay moirés at card size). */
 .olc-led{opacity:.84;filter:blur(.6px)}
+
+/* v19 · Running heads (2026-12-02). The section breaks read as the masthead's index unfolded:
+   left-aligned on the masthead axis, a navy hairline, a gold roman numeral, the Bodoni italic title
+   with a gold leader running out to the dek. Roughly 40% of the framed header's height. */
+main.ml.ml-head-run{counter-reset:ml-sec}
+main.ml.ml-head-run header.ml-head{counter-increment:ml-sec;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"eyebrow eyebrow" "title dek";align-items:baseline;column-gap:28px;text-align:left;margin:0 0 34px;padding:16px 0 0;border:0;border-top:1px solid var(--navy);background:none;box-shadow:none}
+main.ml.ml-head-run header.ml-head::before,main.ml.ml-head-run header.ml-head::after{display:none}
+main.ml.ml-head-run .ml-head-eyebrow{grid-area:eyebrow;justify-content:flex-start;gap:12px;margin:0 0 6px;font:600 11px/1 Source,Arial,sans-serif;letter-spacing:.32em;color:var(--muted)}
+main.ml.ml-head-run .ml-head-eyebrow::before{content:counter(ml-sec,upper-roman) ".";font:400 17px/1 Bodoni,Didot,Georgia,serif;letter-spacing:.06em;color:#a8853f}
+main.ml.ml-head-run .ml-head-eyebrow .ml-head-rule:first-child{order:-0;width:22px}
+main.ml.ml-head-run .ml-head-eyebrow .ml-head-rule:last-child{display:none}
+main.ml.ml-head-run .ml-head-eyebrow span:nth-child(2){margin-right:0}
+main.ml.ml-head-run .ml-head-title{grid-area:title;display:flex;align-items:center;justify-content:flex-start;gap:22px;min-width:0;font-size:50px;line-height:1.1}
+main.ml.ml-head-run .ml-head-title .ml-head-word{padding:0 .08em 0 0;flex:none}
+main.ml.ml-head-run .ml-head-title .ml-head-rule:first-child{display:none}
+main.ml.ml-head-run .ml-head-title .ml-head-rule:last-child{display:block;flex:1 1 auto;width:auto;min-width:40px;position:relative;top:.12em;background:#c6a153}
+main.ml.ml-head-run .ml-head-tick{display:none}
+main.ml.ml-head-run .ml-head-dek{grid-area:dek;max-width:48ch;font-size:17px;line-height:1.35;color:var(--muted);text-align:right}
+main.ml.ml-head-run #perspectives,main.ml.ml-head-run #evolutions,main.ml.ml-head-run #studio{padding-top:44px}
+main.ml.ml-head-run #perspectives{padding-top:20px}
+@media (max-width:900px){
+  main.ml.ml-head-run .ml-head-title{font-size:42px;gap:18px}
+  main.ml.ml-head-run .ml-head-dek{font-size:16px;max-width:30ch}
+}
+@media (max-width:600px){
+  main.ml.ml-head-run header.ml-head{grid-template-columns:1fr;grid-template-areas:"eyebrow" "title" "dek";padding:14px 0 0;margin-bottom:24px}
+  main.ml.ml-head-run .ml-head-title{font-size:38px}
+  main.ml.ml-head-run .ml-head-title .ml-head-rule:last-child{display:none}
+  main.ml.ml-head-run .ml-head-dek{margin-top:6px;text-align:left;max-width:none;padding:0}
+  main.ml.ml-head-run #perspectives,main.ml.ml-head-run #evolutions,main.ml.ml-head-run #studio{padding-top:32px}
+  main.ml.ml-head-run #perspectives{padding-top:14px}
+}
