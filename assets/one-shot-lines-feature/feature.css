@@ -330,3 +330,25 @@ html:not(.book-ready) .motion-toggle{display:none}
 .glass{background:linear-gradient(90deg,rgb(3 7 13/0) 0%,rgb(3 7 13/.72) 16%,rgb(3 7 13/.76) 50%,rgb(3 7 13/.72) 84%,rgb(3 7 13/0) 100%)}
 @media(max-width:700px){.glass{background:linear-gradient(90deg,rgb(3 7 13/.45),rgb(3 7 13/.7) 20%,rgb(3 7 13/.7) 80%,rgb(3 7 13/.45))}}
 .peeking .glass{background:none}
+/* ==========================================================================
+   Still room (2026-12-03). Once the essay is being read, nothing behind or over the text
+   is redrawn while the page moves, so a fast scroll never shows a half-drawn screen.
+   - No frosted glass on anything fixed over the text: a backdrop blur re-filters the moving
+     article on every frame. The pills and the phone bar are solid instead.
+   - The haze, grain and coloured light are removed (not just paused) once reading starts;
+     the screens change without animation, and only after the scroll comes to rest (feature.js).
+   - The type carries no shadow; a deeper shade behind the column keeps it legible.
+   ========================================================================== */
+.osl-hud-pill,.motion-toggle,.osl-mobile-transom{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.osl-hud-pill,.motion-toggle{background:#0a1422f2}
+.osl-mobile-transom{background:linear-gradient(180deg,#050b14,#07101d)}
+.haze,.grain,.spill{transition:opacity .6s ease,visibility 0s linear 0s}
+.reading .haze,.reading .grain,.reading .spill{opacity:0;visibility:hidden;transition:opacity .6s ease,visibility 0s linear .6s}
+.reading .haze i,.reading .grain,.reading .crawl,.reading .screen.on,.reading .led.flip{animation:none}
+.reading .screen,.reading .role-tile .led,.reading .glass::before,.reading .tr-edge{transition:none}
+.prose,.colophon{text-shadow:none}
+.glass{background:linear-gradient(90deg,rgb(3 7 13/0) 0%,rgb(3 7 13/.8) 14%,rgb(3 7 13/.84) 50%,rgb(3 7 13/.8) 86%,rgb(3 7 13/0) 100%)}
+@media(max-width:700px){.glass{background:linear-gradient(90deg,rgb(3 7 13/.6),rgb(3 7 13/.8) 18%,rgb(3 7 13/.8) 82%,rgb(3 7 13/.6))}}
+.peeking .glass{background:none}
+/* Phones: the room fills the tallest viewport, so the browser bars never resize it mid-scroll. */
+@media (pointer:coarse){.book{bottom:auto;height:100vh;height:100lvh}}

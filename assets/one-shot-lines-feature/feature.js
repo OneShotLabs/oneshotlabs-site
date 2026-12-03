@@ -192,16 +192,21 @@ function drawMotes(dt,now){
 
 /* ---------- Camera, timeline and the loop ---------- */
 const tgt={y:0,px:0},cur={y:0,px:0,fx:1280,fy:600,z:1,lit:0};
-function fitCanvas(){W=innerWidth;H=innerHeight;phone=W<700||W/H<1;
+// Phones (2026-12-03): the room is sized to the tallest viewport (browser bars hidden), so the bars
+// sliding in and out during a flick never resize or redraw it. Only a width change (rotation) refits.
+const touch=matchMedia('(pointer:coarse)').matches;
+const roomH=()=>{if(!touch)return innerHeight;const d=el('div');d.style.cssText='position:fixed;top:0;left:0;width:1px;height:100lvh;visibility:hidden;pointer-events:none';document.body.append(d);const h=d.offsetHeight;d.remove();return Math.max(innerHeight,h||0);};
+function fitCanvas(){W=innerWidth;H=roomH();phone=W<700||W/H<1;
   // The lockup always fits the part of the main screen that is actually in view (phones crop the wall).
   {const fit=82*W/(1262*Math.max(W/2560,H/1440)),base=Math.min(72,fit),mw=Math.min(72*1.35,fit*88/82);setVar('--mark-w',mw.toFixed(1)+'%');setVar('--mk',base/72);}motesCv.width=W;motesCv.height=H;seedMotes();}
+let nowPara=null;
 function readingBeat(){
   const line=H*.58;let b=-1,now=null;
   for(const p of paras){const r=p.getBoundingClientRect();if(r.top<line){b=+p.dataset.beat;now=p;}}
-  for(const p of paras)p.classList.toggle('now',p===now);
+  if(now!==nowPara){if(nowPara)nowPara.classList.remove('now');if(now)now.classList.add('now');nowPara=now;}
   return b;
 }
-let frame=0,last=0;
+let frame=0,last=0,camT='';
 function update(now){
   const dt=Math.min((now-last)/1000,.05)||.016;last=now;
   const k=paused?1:1-Math.exp(-dt*6.5);cur.y+=(tgt.y-cur.y)*k;cur.px+=(tgt.px-cur.px)*(paused?1:1-Math.exp(-dt*3));
@@ -220,7 +225,7 @@ function update(now){
   cur.lit+=((ignited?1:0)-cur.lit)*(paused?1:1-Math.exp(-dt*2));
   const s=Math.max(W/2560,H/1440)*cur.z;
   let tx=W/2-cur.fx*s,ty=H/2-cur.fy*s;tx=clamp(tx,W-2560*s,0);ty=clamp(ty,H-1440*s,0);
-  cam.style.transform=`translate3d(${tx.toFixed(2)}px,${ty.toFixed(2)}px,0) scale(${s.toFixed(5)})`;
+  const ct=`translate3d(${tx.toFixed(2)}px,${ty.toFixed(2)}px,0) scale(${s.toFixed(5)})`;if(ct!==camT){camT=ct;cam.style.transform=ct;}
   drawMotes(dt*60,now);
 }
 // Map each screen onto its tracked bezels for a (fractional) glide frame.
@@ -247,8 +252,13 @@ function onScroll(){
   if(peeking&&Math.abs(y-peekY)>48)peek(false);
   if(a){const on=phone&&a.top<H*.55&&a.bottom>H*.35;if(on!==transomOn){transomOn=on;transom.classList.toggle('on',on);transom.inert=!on;}}
   setVar('--progress',clamp(y/Math.max(1,sh-H)));
+  // Still room (2026-12-03): while reading, the wall and the phone bar change only after the
+  // scroll has come to rest, at any speed. Before the essay (the flight) they follow as before.
   clearTimeout(beatTimer);
-  if(v>H*1.5)beatTimer=setTimeout(applyBeat,180);else applyBeat();
+  if(tgt.y>1.25)beatTimer=setTimeout(applyBeat,220);else if(v>H*1.5)beatTimer=setTimeout(applyBeat,180);else applyBeat();
+  // Past the landing and the veil's ramp, nothing in the room depends on the scroll position:
+  // no animation frame is requested at all.
+  if(Math.min(tgt.y,cur.y)>1.95&&ignited&&!peeking&&!hover){cur.y=tgt.y;return;}
   request();
 }
 function motion(){
@@ -259,7 +269,7 @@ function motion(){
 if(guard){guard.bindPauseButton(button);let first=true;guard.subscribe(s=>{root.classList.toggle('tab-hidden',s.hidden);if(first||s.paused!==paused){first=false;paused=s.paused;motion();}});}
 else{button.addEventListener('click',()=>{paused=!paused;motion();});reduce.addEventListener('change',e=>{paused=e.matches;motion();});}
 addEventListener('scroll',onScroll,{passive:true});
-addEventListener('resize',()=>{fitCanvas();drawn=-1;onScroll();},{passive:true});
+addEventListener('resize',()=>{if(touch&&innerWidth===W)return;fitCanvas();drawn=-1;camT='';onScroll();request();},{passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(frame);frame=0;}else request();});
 document.fonts&&document.fonts.ready.then(()=>panels.forEach(p=>fit(p.led)));
 /* ---------- Elevate: live season, link resonance, peek, transom ---------- */
