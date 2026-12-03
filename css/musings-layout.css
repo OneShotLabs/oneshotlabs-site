@@ -205,3 +205,12 @@ main.ml.ml-head-run #perspectives{padding-top:20px}
 main.ml .star-masthead .masthead>div{bottom:32px;display:flex;flex-direction:column;align-items:flex-start}
 main.ml .star-masthead .ml-index{margin-top:auto!important}
 @media (max-width:600px){main.ml .star-masthead .masthead>div{bottom:33px}}
+
+/* v21 · One even, tighter gap above every section rule (was 52 / ~80 / 100px). */
+main.ml.ml-head-run #perspectives{padding-top:0}
+main.ml.ml-head-run #perspectives .stories{padding-bottom:0}
+main.ml.ml-head-run .evo-b{padding-bottom:0}
+main.ml.ml-head-run #evolutions,main.ml.ml-head-run #studio{padding-top:40px}
+@media (max-width:600px){
+  main.ml.ml-head-run #evolutions,main.ml.ml-head-run #studio{padding-top:32px}
+}
