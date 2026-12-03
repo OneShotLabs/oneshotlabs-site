@@ -313,3 +313,20 @@ html:not(.book-ready) .motion-toggle{display:none}
    so the transom's control and the HUD pill are removed there; the transom keeps the beat's datum. */
 .tr-peek{display:none!important}
 @media (pointer:coarse),(max-width:699px){.book-hud .peek-btn,.peek-return{display:none!important}}
+/* ==========================================================================
+   Reading first (2026-12-02). The article must stay on screen through any scroll speed;
+   every other motion detail is secondary.
+   - One light shadow per line instead of three wide glows (18px and 42px blurs were the
+     heaviest thing to draw, and newly scrolled-in text has to be drawn before it shows).
+     The feathered shade behind the column is a touch darker to keep the same legibility.
+   - Every paragraph at full brightness, no colour fade between "current" and the rest
+     (a fast scroll repainted several large paragraphs at once).
+   - The article sits on its own layer above the room.
+   ========================================================================== */
+.prose,.colophon{text-shadow:0 1px 2px rgb(2 5 10/.85)}
+.book-ready .prose p,.book-ready .prose p.now{color:var(--paper)}
+.prose p{transition:none}
+#article{position:relative;z-index:2;isolation:isolate}
+.glass{background:linear-gradient(90deg,rgb(3 7 13/0) 0%,rgb(3 7 13/.72) 16%,rgb(3 7 13/.76) 50%,rgb(3 7 13/.72) 84%,rgb(3 7 13/0) 100%)}
+@media(max-width:700px){.glass{background:linear-gradient(90deg,rgb(3 7 13/.45),rgb(3 7 13/.7) 20%,rgb(3 7 13/.7) 80%,rgb(3 7 13/.45))}}
+.peeking .glass{background:none}

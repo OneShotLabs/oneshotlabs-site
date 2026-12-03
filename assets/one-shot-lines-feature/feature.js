@@ -29,7 +29,13 @@ const button=document.querySelector('.motion-toggle'),paras=[...document.querySe
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),seg=(v,a,b)=>clamp((v-a)/(b-a)),lerp=(a,b,t)=>a+(b-a)*t;
 const easeIO=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 const el=(t,c)=>{const n=document.createElement(t);if(c)n.className=c;return n;};
-const setVar=(k,v)=>root.style.setProperty(k,typeof v==='number'?String(Math.round(v*1e4)/1e4):v);
+// Writes only when a value changes: every write on <html> re-styles the whole page, article included.
+const varCache=new Map();
+// Each frequently changing value is written on the only part of the page that uses it, so a scroll
+// frame re-styles that part and never the article. Rare values (beat colours) stay on <html>.
+const VAR_HOST=(()=>{const q=s=>document.querySelector(s)||root,book=q('.book'),hero=q('.hero'),bar=q('.reading-progress');
+  return {'--progress':bar,'--title-opacity':hero,'--title-y':hero,'--title-s':hero,'--title-blur':hero,'--plate':book,'--hold':book,'--veil':book,'--mark-w':book,'--mk':book};})();
+const setVar=(k,v)=>{const s=typeof v==='number'?String(Math.round(v*1e4)/1e4):v;if(varCache.get(k)===s)return;varCache.set(k,s);(VAR_HOST[k]||root).style.setProperty(k,s);};
 let paused=reduce.matches,W=innerWidth,H=innerHeight,phone=W<700||W/H<1;
 // Elevate state (declared first: the motion guard reports synchronously).
 let hover=null,peeking=false,peekY=0,transom=null,transomText=null,transomPeek=null,transomOn=false;
@@ -228,11 +234,22 @@ function placeScreens(flying){
 function settled(){return Math.abs(tgt.y-cur.y)<.0005&&Math.abs(cur.lit-(ignited?1:0))<.002&&Math.abs(cur.z-(1+(paused?0:easeIO(seg(cur.y,.03,1.3))*.025)))<.0002;}
 function tick(now){frame=0;update(now);if(!paused&&!document.hidden&&!settled())frame=requestAnimationFrame(tick);}
 function request(){if(!frame&&!document.hidden){if(paused){update(performance.now());return;}last=performance.now();frame=requestAnimationFrame(tick);}}
+// Reading comes first (2026-12-02): the essay must stay on screen through a fast scroll.
+// Measurements are taken before any write (no forced layout per scroll event), and while the
+// reader is moving fast the wall's beat changes wait until the scroll settles, so the screens
+// never compete with the text for paint and raster time.
+let lastScrollY=scrollY,lastScrollT=performance.now(),beatTimer=0;
+function applyBeat(){beatTimer=0;const b=readingBeat();setBeat(b<0?0:b);}
 function onScroll(){
-  tgt.y=scrollY/Math.max(1,H);root.classList.toggle('at-hero',tgt.y<.7);root.classList.toggle('reading',tgt.y>1.25);
-  if(peeking&&Math.abs(scrollY-peekY)>48)peek(false);
-  if(transom){const a=article.getBoundingClientRect(),on=phone&&a.top<H*.55&&a.bottom>H*.35;if(on!==transomOn){transomOn=on;transom.classList.toggle('on',on);transom.inert=!on;}}setVar('--progress',clamp(scrollY/Math.max(1,root.scrollHeight-H)));
-  const b=readingBeat();setBeat(b<0?0:b);request();
+  const now=performance.now(),y=scrollY,v=Math.abs(y-lastScrollY)/Math.max(1,now-lastScrollT)*1000;lastScrollY=y;lastScrollT=now;
+  const a=transom?article.getBoundingClientRect():null,sh=root.scrollHeight;
+  tgt.y=y/Math.max(1,H);root.classList.toggle('at-hero',tgt.y<.7);root.classList.toggle('reading',tgt.y>1.25);
+  if(peeking&&Math.abs(y-peekY)>48)peek(false);
+  if(a){const on=phone&&a.top<H*.55&&a.bottom>H*.35;if(on!==transomOn){transomOn=on;transom.classList.toggle('on',on);transom.inert=!on;}}
+  setVar('--progress',clamp(y/Math.max(1,sh-H)));
+  clearTimeout(beatTimer);
+  if(v>H*1.5)beatTimer=setTimeout(applyBeat,180);else applyBeat();
+  request();
 }
 function motion(){
   root.classList.toggle('motion-off',paused);if(!guard){button.textContent=paused?'Resume motion':'Pause motion';button.setAttribute('aria-pressed',String(paused));}
