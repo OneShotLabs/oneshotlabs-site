@@ -33,6 +33,7 @@ const routes = new Map([
   ['/musings/the-intelligence-inside-your-business', 'musings/the-intelligence-inside-your-business/index.html'],
   ['/musings/ai-has-a-branding-problem', 'musings/ai-has-a-branding-problem/index.html'],
   ['/musings/systems-thinkers-netflix', 'musings/systems-thinkers-netflix/index.html'],
+  ['/musings/the-christmas-recital', 'musings/the-christmas-recital/index.html'],
   ['/musings/the-turn', 'musings/the-turn/index.html'],
   ['/musings/meet-the-moment', 'musings/meet-the-moment/index.html'],
   ['/musings/luck-by-design', 'musings/luck-by-design/index.html'],

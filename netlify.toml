@@ -294,6 +294,12 @@ force = false
   [redirects.headers]
 
 [[redirects]]
+from = "/musings/the-christmas-recital"
+to = "/musings/the-christmas-recital/index.html"
+status = 200
+force = false
+
+[[redirects]]
 from = "/musings/the-turn"
 to = "/musings/the-turn/index.html"
 status = 200
