@@ -153,8 +153,88 @@ function drawPlate(name,t){
   const s=Math.max(W/im.naturalWidth,H/im.naturalHeight),w=im.naturalWidth*s,h=im.naturalHeight*s;
   pctx.setTransform(ratio,0,0,ratio,0,0);pctx.drawImage(im,(W-w)/2,(H-h)/2,w,h);
 }
+// Scroll carries the rim into a fan of silk fibres, then the room's aperture.
+// No travelling timer: reversing the scroll returns each strand to its origin.
+function passage(e,p){
+  const ctx=tctx,flat=window.__linesPlay?.flat||0;
+  const u=clamp(Math.max(e,flat)),entry=seg(e,.018,.28),fade=1-seg(p,.018,.05);
+  setStyle(trace,'opacity',entry*fade);
+  if(entry*fade<=0)return;
+  ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,W,H);
+  const smooth=t=>t*t*(3-2*t);
+  const lift=.29,g=limb(),top=anchor.getBoundingClientRect().top;
+  g.cy+=Math.max(0,H*(1-lift)-top);
+  const unfold=smooth(seg(u,.18,.76)),fold=smooth(seg(u,.51,.87));
+  const seam=H*.45,focus=W*(.77-.50*smooth(seg(u,.31,1)));
+  const span=Math.min(H,W*.81),strength=smooth(seg(u,.18,.6))*(1-.86*smooth(seg(u,.67,1)));
+  const from=lerp(Math.max(0,g.cx-g.r*.95),-W*.04,unfold);
+  const to=lerp(Math.min(W,g.cx),W*1.04,unfold);
+  // Continue the circle with a tangent that eases toward horizontal.
+  const join=g.cx-.82*g.r,base=limbY(g,join),release=smooth(seg(u,.23,.55));
+  const spine=x=>{
+    const circle=x>=join?limbY(g,x):base+g.r*.28*Math.tanh((join-x)*5.12/g.r);
+    const sweep=H*(.605+.09*Math.cos(Math.PI*x/W));
+    return lerp(lerp(circle,sweep,release),seam,fold);
+  };
+  const ray=(x,y,w,h,c)=>{
+    ctx.save();ctx.translate(x,y);ctx.scale(w,h);
+    const a=ctx.createRadialGradient(0,0,0,0,0,1);
+    a.addColorStop(0,c);a.addColorStop(1,'transparent');ctx.fillStyle=a;ctx.fillRect(-1,-1,2,2);ctx.restore();
+  };
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  const sy=spine(focus);
+  ctx.globalAlpha=strength;
+  ray(focus,sy,W*.7,H*.42,'rgba(50,92,198,.48)');
+  ray(focus,sy,W*.43,span*.10,'rgba(112,150,255,.44)');
+  const count=W<760?26:52;
+  function strand(x,k){
+    const t=x/W,d=t-focus/W;
+    const fan=Math.sin(4.6*d+k*.42)*(.8+.2*Math.cos(6*t+u*4));
+    return spine(x)+span*strength*(k*.19*fan+.035*Math.sin(8*d+k*3.4)*k*k);
+  }
+  const grad=ctx.createLinearGradient(from,0,to,0);
+  grad.addColorStop(0,'transparent');grad.addColorStop(.19,'#83adff');grad.addColorStop(.52,'#ffdea0');grad.addColorStop(.85,'#a3c5ff');grad.addColorStop(1,'transparent');
+  for(let i=-count;i<=count;i++){
+    const k=i/count;
+    ctx.beginPath();
+    for(let j=0;j<=106;j++){
+      const x=lerp(from,to,j/106),y=strand(x,k);
+      if(j)ctx.lineTo(x,y);else ctx.moveTo(x,y);
+    }
+    ctx.lineWidth=i===0?1.5:i%7===0?1:.6;
+    ctx.globalAlpha=i===0?.86:(.048+.15*(1-Math.abs(k))+.06*Math.cos(2.1*i))*strength;
+    if(i===0){
+      ctx.save();ctx.globalCompositeOperation='source-over';ctx.strokeStyle='#ffe1a0';
+      ctx.globalAlpha=.94*(1-smooth(seg(u,.78,.94)));ctx.stroke();ctx.restore();
+    }else{ctx.strokeStyle=grad;ctx.stroke()}
+  }
+  // A sparse trail of lit fibres, anchored to the same curves at every size.
+  for(let i=0;i<count*6;i++){
+    const t=(i*.618034+u*.21)%1,k=Math.sin(i*16.2);
+    const x=lerp(from,to,t),y=strand(x,k)+span*strength*.022*Math.sin(39*i);
+    ctx.globalAlpha=strength*Math.sin(Math.PI*t)*(.36+.29*Math.cos(i+u*11));
+    ctx.fillStyle=i%4?'#d8e6ff':'#ffd695';
+    ctx.fillRect(x,y,i%8?1.2:3,.95);
+  }
+  ctx.globalAlpha=1-smooth(seg(u,.78,.95));
+  ray(focus,sy,span*.21,span*.048,'rgba(254,162,70,.68)');
+  ray(focus,sy,span*.17,1.9,'#ffe5b8');
+  ray(focus,sy,8,8,'#ffffed');
+  ctx.restore();
+  // Leave the globe controls clear while the thread travels under them.
+  if(top>0){
+    ctx.save();ctx.globalCompositeOperation='destination-out';
+    ctx.translate(W*.82,top-(W<760?30:50));ctx.scale(Math.min(W*.55,590),91);
+    const mask=ctx.createRadialGradient(0,0,0,0,0,1);
+    mask.addColorStop(0,'#000');mask.addColorStop(.52,'#000');mask.addColorStop(1,'transparent');
+    ctx.fillStyle=mask;ctx.globalAlpha=smooth(seg(u,.22,.36));
+    ctx.fillRect(-1,-1,2,2);ctx.restore();
+  }
+}
+
 function drawTrace(e,p){
-  const plated=!!(reels.open||reels.open2),show=e>.04&&p<(plated?.06:.14)&&!reduce.matches;setStyle(trace,'opacity',show?1-(plated?seg(p,.025,.055):seg(p,.08,.135)):0);if(!show)return;
+  if(window.__linesWall&&!reduce.matches)return passage(e,p);
+  const plated=!!(window.__linesWall||reels.open||reels.open2),show=e>.04&&p<(plated?.06:.14)&&!reduce.matches;setStyle(trace,'opacity',show?1-(plated?seg(p,.025,.055):seg(p,.08,.135)):0);if(!show)return;
   const ctx=tctx;ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,W,H);
   const top=anchor.getBoundingClientRect().top,live=limb(),lift=.4;
   // After lift-off the arc keeps the screen position it had at e = .40.
@@ -194,7 +274,7 @@ function update(){
   const e=reduce.matches?99:(H-anchor.getBoundingClientRect().top)/H,p=window.__linesWall&&window.__linesPlay?window.__linesPlay.p:reduce.matches?1:clamp(-r.top/run);
   // On the wall, none of the floating board's per-frame styling runs: it would
   // restyle the whole section every frame while the title arrives.
-  if(window.__linesWall){setStyle(trace,'opacity',0);const mid=H/2,cv=document.querySelector('#horizon')?.getBoundingClientRect();document.querySelector('.ai-rail')?.classList.toggle('is-hidden',p>.01||r.top<H*.5);document.querySelectorAll('.ai-rail a').forEach(a=>a.classList.toggle('is-current',a.dataset.chapter===(r.top<mid?'lines':cv&&cv.top<mid?'curve':'fabric')));return;}
+  if(window.__linesWall){if(window.OSLMotionGuard?.isPaused())setStyle(trace,'opacity',0);else drawTrace(e,p);const mid=H/2,cv=document.querySelector('#horizon')?.getBoundingClientRect();document.querySelector('.ai-rail')?.classList.toggle('is-hidden',p>.01||r.top<H*.68);document.querySelectorAll('.ai-rail a').forEach(a=>a.classList.toggle('is-current',a.dataset.chapter===(r.top<mid?'lines':cv&&cv.top<mid?'curve':'fabric')));return;}
   const v=(k,x)=>setStyle(wall,k,x),sv=(k,x)=>setStyle(section,k,x);
   // With the plate, the board opens inside the aperture as the room irises open around it.
   const plated=!!reels.open,openMain=ease(plated?seg(p,.085,.16):seg(p,.05,.13)),openSide=ease(plated?seg(p,.12,.19):seg(p,.1,.18));

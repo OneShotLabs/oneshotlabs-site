@@ -1,6 +1,6 @@
 /* Next-chapter cues for /ai. Once the Fabric's intro has settled, and again
    once the visitor has taken in the Curve, a quiet gold cue appears at the
-   foot of the screen: "Next · The Curve", then "Next · The Lines", with a
+   foot of the screen: "Next · The Curve", then "Next · OneShotLines", with a
    thread of light running downward. It invites the scroll and answers a
    click by gliding to the next chapter. It steps aside while scrolling.
    Elevate: no idle animation loop. The cue is re-evaluated on scroll, resize
@@ -18,7 +18,7 @@ function show(which){
   if(which===shown)return;shown=which;
   if(!which){cue.classList.remove('is-on');return;}
   target=which==='curve'?curve:lines;
-  title.textContent=which==='curve'?'The Curve':'The Lines';
+  title.textContent=which==='curve'?'The Curve':'OneShotLines';
   cue.setAttribute('aria-label',`Continue to ${title.textContent}`);
   cue.classList.add('is-on');
 }

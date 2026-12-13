@@ -14,16 +14,17 @@ function fallback(error){document.documentElement.classList.remove('ai-intro');s
 
 function mount(T,OrbitControls){
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  const renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'});
+  const renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:true,powerPreference:'high-performance'});
   const clearColor=new T.Color('#1d2f4e');
   // ── Quality tiers ─────────────────────────────────────────────────────
   // Full: capable desktops. Light: phones and coarse pointers. Each tier has
   // a pixel budget, so a large or dense display never renders more than the
   // scene needs; a governor lowers resolution further if frames run long.
   const lightTier=matchMedia('(max-width:700px),(pointer:coarse)').matches;
-  const tier={light:lightTier,mesh:lightTier?1:1.5,budget:lightTier?1.7e6:3.2e6,maxRatio:lightTier?1.5:2,samples:lightTier?2:4,stars:lightTier?620:1500,cube:lightTier?128:384};
-  let resolutionScale=1,governorWindows=0;
-  function pixelRatio(w,h){return Math.max(.6,Math.min(devicePixelRatio||1,tier.maxRatio,Math.sqrt(tier.budget/Math.max(1,w*h)))*resolutionScale);}
+  const ultra=!lightTier && renderer.capabilities.maxTextureSize>=4096 && innerWidth*innerHeight*(devicePixelRatio||1)**2>3.2e6;
+  const tier={light:lightTier,mesh:lightTier?1:1.5,budget:lightTier?1.7e6:ultra?3840*2160:3.2e6,maxRatio:lightTier?1.5:2,samples:lightTier?2:ultra?0:4,stars:lightTier?620:1500,cube:lightTier?160:512};
+  let resolutionScale=1,governorWindows=0,slow=0,fast=0,cooldown=0;
+  function pixelRatio(w,h){return Math.max(.25,Math.min(devicePixelRatio||1,tier.maxRatio,Math.sqrt(tier.budget/Math.max(1,w*h)))*resolutionScale);}
   renderer.setClearColor(clearColor);renderer.setPixelRatio(1);
   // The installation renders scene-linear into a half-float target; AgX is
   // applied once, in the final composite. The sky is display-referred navy
@@ -45,7 +46,7 @@ function mount(T,OrbitControls){
   // On phones the system panel is not offered, so the hero itself keeps the
   // gestures: a sideways swipe turns the silk (vertical swipes still scroll,
   // via touch-action:pan-y) and two fingers pinch to zoom.
-  const phoneGestures=matchMedia('(max-width:700px)');
+  const phoneGestures=matchMedia('(max-width:700px), (max-height:500px) and (pointer:coarse)');
   const clothTouches=new Set();
   canvas.addEventListener('pointerdown',event=>{
     if(event.pointerType!=='touch')return;
@@ -63,7 +64,7 @@ function mount(T,OrbitControls){
   canvas.addEventListener('pointercancel',releaseClothTouch,{capture:true});
   // A denser presentation mesh resolves gathered creases without faceted rims.
   // Bounded, coherent displacement preserves this authored drape while the
-  // free fabric breathes. No pointer forces or accumulated simulation drift.
+  // free fabric breathes. Touch pressure is integrated separately from the rest shape.
   const NX=128*tier.mesh,NY=80*tier.mesh,N=(NX+1)*(NY+1),positions=new Float32Array(N*3),rest=new Float32Array(N*3),uv=new Float32Array(N*2),freedom=new Float32Array(N);
   const pins=new Set([54*tier.mesh*(NX+1)+64*tier.mesh,12*tier.mesh*(NX+1)+98*tier.mesh]),thickness=new Float32Array(N);
   const index=(x,y)=>y*(NX+1)+x;
@@ -179,7 +180,7 @@ function mount(T,OrbitControls){
         float separation=max(0.,distance-depth-foldBias);
         // Close overlapping folds retain contact depth; separated layers
         // admit more scattered fill rather than producing hard black bands.
-        float scatteredFill=mix(.19,.34,smoothstep(0.,.65,separation));
+        float scatteredFill=mix(.135,.365,smoothstep(0.,.65,separation));
         return mix(scatteredFill,1.,1.-smoothstep(foldBias,foldBias+.12,distance-depth));
       }
       float lightThroughFolds(){
@@ -228,11 +229,10 @@ function mount(T,OrbitControls){
         // Screen-footprint floor keeps the main trace legible when the
         // textile is foreshortened. Material coordinates still bind it to
         // the folds; hidden sections remain correctly occluded.
-        float aa=max(length(vec2(dFdx(closest),dFdy(closest))),.00015);
+        float aa=clamp(length(vec2(dFdx(closest),dFdy(closest))),.00015,.0032);
         float threadWidth=max(.00090,aa*1.35);
         float filament=1.-smoothstep(threadWidth,threadWidth+aa,closest);
-        // Illuminate the whole connection together, like gold thread
-        // catching light. No spatial chase, bright head, or trailing particle.
+        // The crest travels along the curve, leaving a fading gold filament.
         float phase=(uManualSignal>=0.?uManualSignal:mod(uSignalTime,max(9.,(uJourneyCount-1.)*1.65+2.4)))-delay;
         float passage=smoothstep(0.,.20,phase)*(1.-smoothstep(.65,1.85,phase));
         float glowWidth=max(.0036,aa*3.0);
@@ -271,7 +271,12 @@ function mount(T,OrbitControls){
             streak+=vec3(1.,.81,.43)*thread*taper*envelope*.19;
           }
         }
-        return streak*passage*2.25*uBeamBrightness+silkRadiance;
+        float age=phase-pathT*1.48;
+        float trail=smoothstep(-.16,.06,age)*(1.-smoothstep(.25,2.2,age));
+        float tip=exp(-age*age*42.);
+        float fine=exp(-closest*closest/max(.000001,aa*aa*.75));
+        vec3 threadLight=vec3(1.,.48,.095)*(fine*(trail*.68+tip*1.2)+closeGlow*tip*.32);
+        return ((streak*(.09*passage+.16*trail)+threadLight)*uBeamBrightness)*(1.+textileResponse)+silkRadiance;
       }
       float hash21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
       float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
@@ -309,14 +314,21 @@ function mount(T,OrbitControls){
         // smoothly before becoming subpixel noise, including grazing views.
         vec2 warp=vUv*vec2(2400.,1680.)+vec2(sin(vUv.y*87.)*.45,sin(vUv.x*110.)*.3);
         vec2 footprint=fwidth(warp);
-        vec2 resolved=exp(-.5*footprint*footprint);
+        vec2 resolved=exp(-.67*footprint*footprint);
         float yarn=.85+.15*sin(vUv.y*193.+sin(vUv.x*37.));
         float warpThread=sin(warp.x)*resolved.x;
         float weftThread=sin(warp.y)*resolved.y;
         // Plain weave: warp and weft, and the over-under where they cross.
         float thread=(warpThread*.50+weftThread*.34+sin(warp.x*.5)*sin(warp.y*.5)*resolved.x*resolved.y*.30)*yarn;
         float detail=max(resolved.x,resolved.y);
-        N=bump(N,fibre*.0045+thread*.00050);
+        // Four-over-one satin. Integrate the narrow specular lobes over a pixel
+        // before perturbing the normal to avoid crawling moire during the pullback.
+        vec2 yarnPhase=warp+vec2(.36*weftThread,.26*warpThread);
+        float weaveMask=.5+.5*cos(.2*(warp.x-2.*warp.y));
+        float micro=sin(yarnPhase.x*3.)*exp(-5.*footprint.x*footprint.x)*weaveMask
+                   +sin(yarnPhase.y*3.)*exp(-5.*footprint.y*footprint.y)*(1.-weaveMask);
+        float crossover=resolved.x*resolved.y*(weaveMask-.5);
+        N=bump(N,fibre*.0045+thread*.00052+micro*.000085+crossover*.00035);
         float facing=clamp(abs(dot(N,V)),.02,1.),rim=pow(1.-facing,3.);
         // Broad internal lanterns soften through the silk. Cool transmission
         // in the thin fields preserves the navy/ivory palette of the site.
@@ -344,10 +356,10 @@ function mount(T,OrbitControls){
         float sheenK=silkSheen(abs(dot(N,Hk)),nlk,facing),sheenI=silkSheen(nh,abs(dot(N,L)),facing);
         float threadK=(threadLobe(warpDir,Hk,70.)*.62+threadLobe(weftDir,Hk,26.)*.38)*nlk;
         float threadI=(threadLobe(warpDir,H,70.)*.62+threadLobe(weftDir,H,26.)*.38)*abs(dot(N,L));
-        float density=clamp(vThickness+fibre*.55+thread*.04,.25,.85);
+        float density=clamp(vThickness+fibre*.55+thread*.04+micro*.025+crossover*.04,.25,.85);
         // Near-white ivory textile: warmth belongs to the internal light,
         // not a yellow dye across the material, shadows, and edge highlights.
-        float transmission=exp(-density*1.45);
+        float transmission=exp(-density*(1.15+.32/max(.32,facing)));
         vec3 color=mix(vec3(.061,.062,.064),vec3(.93,.90,.83),.12+wrap*.76*illumination*mix(1.,ao,.6));
         // Back-lighting through the thin weave, warm from the internal light.
         color+=vec3(1.,.88,.68)*back*.48*transmission*illumination;
@@ -356,11 +368,29 @@ function mount(T,OrbitControls){
         // A cool key from upper left and the internal light, through the sheen and thread lobes.
         color+=vec3(.88,.91,1.)*(sheenK*1.1+threadK*.34)*ao;
         color+=vec3(1.,.93,.80)*(sheenI*.8+threadI*.28)*mix(.22,1.,illumination)*ao;
+        // Long strip key reflected by two unequal yarn lobes.
+        vec3 strip=normalize(vec3(-.86,.44,-.27));
+        vec3 hs=normalize(strip+V);
+        float along=dot(warpDir,hs),across=dot(weftDir,hs);
+        float satin=exp(-along*along*90.-across*across*5.);
+        float crossSilk=exp(-across*across*58.-along*along*7.);
+        float sheen=(satin*.81+crossSilk*.32)*sqrt(abs(dot(N,strip)));
+        float glint=clamp(.98+thread*.17+fibre*.49,.55,1.28);
+        color*=mix(vec3(.54,.64,.80),vec3(1.02,1.,.97),smoothstep(.12,.94,illumination*ao));
+        // The broad diffuse response rolls into shadow before the reflected strip.
+        float rolloff=smoothstep(.05,.92,abs(dot(N,normalize(vec3(-.66,.73,-.19)))));
+        color*=mix(vec3(.61,.69,.83),vec3(1.10,1.08,1.02),rolloff);
+        color+=vec3(1.,.94,.81)*sheen*glint*(.40+.84*ao);
+        color+=vec3(.62,.79,1.)*pow(1.-facing,4.)*.21*ao;
         color+=vec3(.91,.89,.84)*rim*.06+vec3(.071,.070,.068)*(1.-illumination);
         // Keep the weave tactile on approach without over-contrasting its
         // photographic sample into mottling. Thread contrast is footprint
         // filtered above, so distant/grazing yarn does not turn into noise.
-        color*=1.+fibre*mix(1.3,1.9,detail)+thread*.035;
+        float silkRim=pow(1.-facing,3.)*(.3+.7*illumination);
+        color*=1.+fibre*mix(1.3,1.95,detail)+thread*.042+micro*.042+crossover*.045;
+        color*=mix(vec3(.87,.90,.98),vec3(1.),smoothstep(.18,.92,illumination));
+        color+=vec3(.96,.94,.90)*(.105*silkRim+.07*transmission*back*ao);
+        color+=vec3(1.,.952,.84)*max(0.,threadK)*(.032+.036*detail)*illumination;
         // Diffused light fans through the gathered textile, not through a
         // screen-space overlay. Material coordinates keep it bound to the
         // billowing weave; fold occlusion and density preserve shaded depth.
@@ -392,7 +422,7 @@ function mount(T,OrbitControls){
         // Light carried in the threads: the glow follows individual yarns.
         paths*=1.+.9*(vnoise(vUv*vec2(620.,9.))-.5)*exp(-.5*pow(fwidth(vUv.x*620.),2.))+thread*.18;
         float pathPeak=max(paths.r,max(paths.g,paths.b));paths*=2.1/(2.1+pathPeak);
-        color+=paths*(.65+.35*transmission);
+        color+=paths*(.78+.35*transmission+.21*pow(max(0.,dot(N,Hk)),8.))+vec3(1.9,.78,.15)*smoothstep(.85,3.8,pathPeak);
         // The visitor's light. A lantern pool rests beneath the hand, and each
         // touch sends one soft crest of transmitted light outward through the
         // weave. Both are evaluated on textile fragments in rest space, so
@@ -449,37 +479,15 @@ function mount(T,OrbitControls){
         vec3 surfaceU=(px*ty.y-py*tx.y)/safeDet,surfaceV=(py*tx.x-px*ty.x)/safeDet;
         for(int i=0;i<20;i++){
           vec4 node=uNodes[i];vec2 delta=vUv-node.xy;
-          // Local surface metric sizes the orb to the .031-radius attachment,
-          // rather than enlarging it with UV stretching or portrait framing.
-          vec3 offset=surfaceU*delta.x+surfaceV*delta.y;
-          float viewDepth=max(.025,-(viewMatrix*vec4(vWorld,1.)).z);
-          float cappedRadius=min(.031,uNodeMaxPx*viewDepth/(uProjectionY*uViewportHeight));
-          vec2 q=vec2(dot(offset,tangent),dot(offset,bitangent))/max(cappedRadius,.000001);
-          float radius=length(q),aa=max(fwidth(radius),.08);
-          float disc=1.-smoothstep(1.-aa,1.+aa,radius);
-          vec3 orbNormal=normalize(vec3(q,sqrt(max(.001,1.-min(dot(q,q),1.)))));
-          float highlight=pow(max(0.,dot(orbNormal,normalize(vec3(-.4,.6,1.)))),18.);
-          vec3 gold=mix(vec3(.36,.22,.035),vec3(1.,.78,.25),clamp(orbNormal.y*.4+.6,0.,1.));
-          float halo=exp(-radius*radius*.65)*(1.-smoothstep(1.4,2.,radius));
-          vec3 orb;
-          if(uNodeStyle<.5)orb=gold+vec3(1.,.87,.52)*highlight*.8;
-          else if(uNodeStyle<1.5)orb=gold*1.3+vec3(1.,.90,.63)*exp(-radius*radius*3.)*1.4;
-          else {float ring=exp(-pow((radius-.82)/.13,2.));orb=gold*.8+vec3(1.,.82,.40)*ring*.9+vec3(1.,.94,.74)*highlight*.5;}
-          // Shared with the directory: exactly the same arrival envelope.
-          float arrival=uNodeArrival[i];
-          // A quiet point of discovery; emphasis belongs to the passing light.
-          float activity=max(arrival,min(1.,node.w));
-          float vitality=1.;
-          color+=vec3(1.,.82,.42)*disc*node.z*(.055+activity*.48);
-          color+=vec3(1.,.78,.30)*halo*node.z*(.012+activity*.10);
-          // Active nodes are true highlights: bright enough to reach the bloom.
-          color+=vec3(1.,.80,.40)*disc*node.z*activity*1.6;
-          // Low-energy transmitted light is separate from the approved 3px
-          // core. Its material-space footprint follows the silk, never the
-          // screen. Yarn density breaks up the light without hiding texture.
-          // A small elliptical pool follows the material warp, rather than
-          // becoming a circular bloom sticker. Two scales give a soft shoulder
-          // and a feathered falloff; neither changes the bright core radius.
+          // A short reflection along the warp. The width follows the projected
+          // pixel footprint, with an elongated warm penumbra under the thread.
+          float arrival=uNodeArrival[i],activity=max(arrival,min(1.,node.w));
+          vec2 span=abs(delta)/max(fwidth(vUv),vec2(.00035));
+          vec2 flare=span/vec2(.68,3.5+activity*3.5);
+          float line=exp(-dot(flare,flare));
+          vec2 warmth=span/vec2(2.,6.5);
+          color+=vec3(1.,.61,.17)*node.z*(line*(.08+1.65*activity)
+            +exp(-dot(warmth,warmth))*(.012+.24*activity));
           vec2 diffusionUV=delta*vec2(1.65,1.);
           float diffusionDistance=length(diffusionUV*vec2(1.16,.86));
           float nearPool=exp(-pow(diffusionDistance/.042,2.));
@@ -512,7 +520,7 @@ function mount(T,OrbitControls){
           // Keep the silk's density unchanged around the point of light.
         }
         float opacity=clamp(1.-exp(-(density+hem*.08)/(facing*.60+.12)),.30,.95);
-        opacity=mix(opacity,.99,smoothstep(.08,.65,nodeCoverage));
+        opacity=mix(opacity,.99,max(smoothstep(.08,.65,nodeCoverage),smoothstep(.4,2.,pathPeak)));
         // Arrival: the silk condenses out of the navy as its light warms.
         // The hour's light colours the silk, as white fabric takes on its light.
         // Arrival: the weave lays in where the stars land, suspension points
@@ -679,7 +687,40 @@ function mount(T,OrbitControls){
   // Long, overlapping waves (roughly 19–37 seconds) travel through the
   // folds. The smooth pin falloff fixes both position and the local tangent.
   // Evaluate from rest each frame: orbit/zoom never add strain or impulses.
+  // Damped anisotropic membrane. Fixed 120 Hz steps, free boundaries and
+  // fixed supports. Skip the integration once the last disturbance decays.
+  const pressure=new Float32Array(N),velocity=new Float32Array(N);
+  let carry=0,remaining=0;
+  function strike({u,v,sign},amplitude=1){
+    if(!Number.isFinite(u+v))return;
+    for(let i=0;i<N;i++){
+      const dx=(uv[2*i]-u)/.039,dy=(uv[2*i+1]-v)/.065;
+      const r=dx*dx+dy*dy;
+      if(r<9)velocity[i]=T.MathUtils.clamp(velocity[i]+sign*freedom[i]*amplitude*2.45*Math.exp(-r)*motionSettings.touch/100,-3,3);
+    }
+    remaining=6;
+  }
+  function solvePressure(dt){
+    if(remaining<=0)return;
+    carry+=Math.min(dt,.05);
+    const h=1/120,stride=NX+1,kx=(NX*.23)**2,ky=(NY*.43)**2;
+    while(carry>=h){
+      carry-=h;
+      for(let i=0;i<N;i++){
+        if(!freedom[i])continue;
+        const x=i%stride,p=pressure[i];
+        const du=(x?pressure[i-1]:p)+(x<NX?pressure[i+1]:p)-2*p;
+        const dv=(i>=stride?pressure[i-stride]:p)+(i<N-stride?pressure[i+stride]:p)-2*p;
+        velocity[i]+=h*(kx*du+ky*dv-18*p-3.1*velocity[i]);
+      }
+      for(let i=0;i<N;i++)pressure[i]+=h*velocity[i];
+    }
+    remaining-=dt;
+    if(remaining<=0){pressure.fill(0);velocity.fill(0);carry=0;}
+  }
+
   function step(dt){
+    solvePressure(dt);
     // Begin in an established breeze; rendered time prevents return-to-tab jumps.
     const easing=1-Math.exp(-dt*2);
     // An optional score lifts the breeze a little with its own energy.
@@ -706,10 +747,11 @@ function mount(T,OrbitControls){
           const envelope=T.MathUtils.smoothstep(r.age,0,.35)*Math.exp(-r.age/2.2);
           // A soft crest with a shallow trailing trough reads as air
           // passing beneath silk, not as a rubber-sheet oscillation.
-          rise+=r.sign*.12*response*envelope*(Math.exp(-front*front/.24)-.38*Math.exp(-(front+.85)*(front+.85)/.30));
+          rise+=r.sign*.065*response*envelope*(Math.exp(-front*front/.24)-.38*Math.exp(-(front+.85)*(front+.85)/.30));
         }
         rise*=weight;
       }
+      rise+=pressure[n]*weight;
       const swell=Math.sin(time*.23-u*3.8+v*2.2),undertow=Math.sin(time*.17+u*5.1-v*3.4);
       // A quiet counter-wave keeps the hem alive as the broad canopy turns.
       const ripple=.75*Math.sin(time*.33-u*8.0+v*4.2)+.25*Math.sin(time*.41+u*10.2-v*5.3+1.1),hem=.55+.45*v*v;
@@ -742,7 +784,7 @@ function mount(T,OrbitControls){
     rig.updateWorldMatrix(true,false);rigInverse.copy(rig.matrixWorld).invert();
     cameraLocal.copy(camera.position).applyMatrix4(rigInverse).sub(restSample);
     airflow.set(.18,.58*(.55+.45*v*v),1);
-    return {x:restSample.x,y:restSample.y,z:restSample.z,sign:airflow.dot(cameraLocal)>=0?1:-1};
+    return {u,v,x:restSample.x,y:restSample.y,z:restSample.z,sign:airflow.dot(cameraLocal)>=0?1:-1};
   }
   function surfaceAt(clientX,clientY){
     const r=canvas.getBoundingClientRect();
@@ -755,10 +797,28 @@ function mount(T,OrbitControls){
     if(point)lastAim={x:point.x,y:point.y,z:point.z};
     if(!point||paused||!motionSettings.touch)return;
     if(ripples.length>=4)ripples.shift();
+    strike(point);
+    window.dispatchEvent(new CustomEvent('fabric:air',{detail:point.u*1.6-.8}));
     ripples.push({...point,age:0});
     activeUntil=performance.now()+RIPPLE_LIFE*1000;wake();
   }
+  let airLast=null,airNext=0;
   function updateTouch(dt){
+    // A passing hand pushes a weak front just ahead of the cursor. Raycast
+    // once per display frame, including the small gap before the cloth edge.
+    if(hoverEvent&&!hoverEvent.clear&&!reduced.matches&&!paused&&!shot&&!galaxy){
+      const now=performance.now(),p=hoverEvent;
+      if(airLast&&now>airNext&&now-airLast.t<115){
+        const dx=p.x-airLast.x,dy=p.y-airLast.y,len=Math.hypot(dx,dy);
+        const speed=len/Math.max(8,now-airLast.t);
+        if(speed>.22){
+          const lead=Math.min(34/speed,30)/Math.max(8,now-airLast.t);
+          const hit=surfaceAt(p.x+dx*lead,p.y+dy*lead);
+          if(hit){strike(hit,Math.min(.138,.048*speed));airNext=now+70}
+        }
+      }
+      airLast={x:p.x,y:p.y,t:now};
+    }
     if(hoverEvent){touch.target=hoverEvent.clear?null:surfaceAt(hoverEvent.x,hoverEvent.y);if(touch.target&&touch.strength<.02)Object.assign(touch,{x:touch.target.x,y:touch.target.y,z:touch.target.z});hoverEvent=null;}
     const want=touch.target&&motionSettings.touch?1:0;
     // The lantern follows with a slight, graceful lag; it fades more slowly than it appears.
@@ -774,6 +834,10 @@ function mount(T,OrbitControls){
   // Present the reverse three-quarter view on first load: two distinct peaks,
   // a deep central valley, and the broad right-hand fall approved in review.
   const direction=new T.Vector3(-.39,.13,-.91).normalize();
+  let portraitLift=0,frameLeft=0;
+  function mobileFrame(fraction){
+    camera.setViewOffset(width,height,frameLeft*fraction,portraitLift*fraction,width,height);
+  }
   function resize(){
     const zoomRatio=initial?1:camera.position.distanceTo(controls.target)/homeDistance;
     // With the system open the canvas fills the whole viewport and the
@@ -785,14 +849,22 @@ function mount(T,OrbitControls){
     const panel=exploring?Math.max(0,Math.min(height*.7,height-section.clientHeight)):0,lift=panel?panel+56:0,clear=height-lift;
     section.parentElement?.style.setProperty('--panel-height',panel+'px');
     renderer.setPixelRatio(pixelRatio(width,height));renderer.setSize(width,height,false);resizeTargets();camera.aspect=width/height;if(lift)camera.setViewOffset(width,height,0,lift/2,width,height);else camera.clearViewOffset();camera.updateProjectionMatrix();
+    const portrait=!exploring&&width<=700&&height>width;
+    const widePhone=!exploring&&height<=500&&width<=960&&width>=height;
+    portraitLift=portrait?height*(width/height<.51?.121:.14):widePhone?-height*.014:0;
+    frameLeft=portrait?-width*.016:widePhone?-width*.075:0;
+    if(portraitLift)mobileFrame(1);
     material.uniforms.uViewportHeight.value=height;
     material.uniforms.uViewportSize.value.set(width,height);
     material.uniforms.uProjectionY.value=camera.projectionMatrix.elements[5];
     // Recompose portrait as a narrower, deep hanging canopy; all pins/cables
     // stay attached because the entire installation receives the same scale.
     rig.scale.x=Math.min(1,Math.max(.37,width/clear/1.7));rig.scale.y=1;
+    rig.scale.z=portrait?Math.min(1,width/height*1.8):1;
+    if(portrait)rig.scale.x=T.MathUtils.clamp(.93*width/height,.36,.72);
     const vertical=3.5,horizontal=7.2*rig.scale.x;
     homeDistance=Math.max(vertical/.88*height/clear,horizontal/(camera.aspect*.92))/(2*Math.tan(T.MathUtils.degToRad(camera.fov/2)))+1.55;
+    if(portrait)homeDistance*=1.15;else if(widePhone)homeDistance*=1.10;
     controls.minDistance=homeDistance*.5;
     controls.maxDistance=homeDistance*1.35;
     controls.target.set(0,.10,0);
@@ -808,9 +880,95 @@ function mount(T,OrbitControls){
   // cleanly again. With the system open the visitor keeps full control.
   const restPoses=[direction.clone(),new T.Vector3(-.66,.15,-.74).normalize(),new T.Vector3(-.12,.19,-.97).normalize()];
   const breath={theta:0,phi:0,level:0},idleView=new T.Spherical(),idleOffset=new T.Vector3();let poseEase=null,viewMoved=false;
+  const playSilk=document.createElement('button'),transport=document.createElement('div');
+  playSilk.type='button';playSilk.className='silk-play';playSilk.textContent='Silk in motion';
+  section.querySelector('.copy a').before(playSilk);
+  transport.className='silk-console';transport.hidden=true;
+  transport.innerHTML='<span>Silk in motion</span><progress aria-label="Camera sequence" max="24" value="0"></progress><button class="silk-exit" type="button">Exit</button>';
+  section.append(transport);
+  const meter=transport.querySelector('progress'),exitShot=transport.querySelector('button');
+  let shot=null;
+  function finishShot(restore=true){
+    if(!shot)return;
+    const previous=shot;
+    if(portraitLift)mobileFrame(1);
+    controls.minDistance=homeDistance*.5;
+    shot=null;transport.hidden=true;document.body.classList.remove('silk-shot');
+    if(restore){
+      controls.target.copy(previous.target);
+      camera.position.copy(previous.position);
+      controls.update();
+    }else{
+      // Preserve the interrupted lens position and blend the target back on idle.
+      viewMoved=true;
+    }
+    if(document.activeElement===exitShot)playSilk.focus({preventScroll:true});
+    idleSince=performance.now();wake();
+  }
+  function startShot(){
+    if(galaxy||shot)return;
+    window.scrollTo({top:0,behavior:'instant'});
+    if(paused){paused=false;label();}
+    arrival=null;poseEase=null;viewMoved=false;
+    const offset=camera.position.clone().sub(controls.target);
+    shot={t:0,position:camera.position.clone(),target:controls.target.clone(),
+      start:new T.Spherical().setFromVector3(offset)};
+    transport.hidden=false;document.body.classList.add('silk-shot');
+    exitShot.focus({preventScroll:true});
+    material.uniforms.uSignalTime.value=0;wake();
+  }
+  // A single move, composed relative to the lens at the moment of entry.
+  // A gentle push to the gather, a raking pass over the hem, then a wide reveal.
+  const lens=new T.Spherical(),track=new T.Vector3();
+  function advanceShot(dt){
+    if(paused)return;
+    const t=shot.t=Math.min(24,shot.t+dt),base=shot.start;
+    const ease=(a,b)=>T.MathUtils.smootherstep(t,a,b);
+    const push=ease(0,9)-ease(15,24),sweep=ease(2,15)-ease(15,24);
+    if(portraitLift)mobileFrame(1-ease(0,4)+ease(20,24));
+    lens.set(T.MathUtils.lerp(base.radius,homeDistance*(portraitLift>0?.646:.515),push),
+      T.MathUtils.clamp(base.phi-.19*push+.29*sweep,.26,Math.PI-.26),
+      base.theta-.34*push+.69*sweep);
+    track.set(-.44*push+.92*sweep,.46*push-.77*sweep,0);
+    if(portraitLift>0)track.x*=.38;
+    controls.target.copy(shot.target).add(track);
+    camera.position.copy(controls.target).add(idleOffset.setFromSpherical(lens));
+    // Macro dolly targets a moving point on the actual surface, even after an orbit.
+    const macro=ease(5,10.8)-ease(13.5,18.9);
+    if(macro>0){
+      const u=.42+.14*ease(7,16),v=.64;
+      const x=u*NX,y=v*NY,i=Math.floor(x),j=Math.floor(y);
+      track.set(0,0,0);
+      for(let a=0;a<=1;a++)for(let b=0;b<=1;b++){
+        const weight=(a?x-i:1-x+i)*(b?y-j:1-y+j);
+        track.addScaledVector(restSample.fromArray(positions,index(i+a,j+b)*3),weight);
+      }
+      rig.localToWorld(track);
+      controls.target.lerp(track,macro);
+      controls.minDistance=homeDistance*(.5-.46*macro);
+      lens.radius=T.MathUtils.lerp(lens.radius,portraitLift?.99:.78,macro);
+      camera.position.copy(controls.target).add(idleOffset.setFromSpherical(lens));
+    }
+    meter.value=t;
+    if(t>=24)finishShot();
+  }
+  playSilk.onclick=startShot;exitShot.onclick=()=>finishShot();
+  controls.addEventListener('start',()=>finishShot(false));
+  canvas.addEventListener('keydown',()=>finishShot(false));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&shot)finishShot()});
+  window.addEventListener('resize',()=>{if(shot){finishShot();resize()}});
+  window.addEventListener('scroll',()=>{if(shot&&scrollY>60)finishShot()},{passive:true});
+  reduced.addEventListener('change',()=>finishShot());
+  canvas.addEventListener('webglcontextlost',()=>{finishShot();playSilk.hidden=true});
+  canvas.addEventListener('webglcontextrestored',()=>playSilk.hidden=false);
+
   function updateIdleCamera(now,dt){
+    if(shot){advanceShot(dt);return;}
     const calm=!paused&&!reduced.matches&&!interacting&&!galaxy&&!arrival&&!document.body.classList.contains('exploring-system');
     idleView.setFromVector3(idleOffset.copy(camera.position).sub(controls.target));
+    if(calm&&viewMoved&&now-idleSince>2200){
+      controls.target.lerp(track.set(0,.10,0),1-Math.exp(-dt*1.1));
+    }
     if(calm&&viewMoved&&!poseEase&&now-idleSince>9000){
       let best=restPoses[0],bestAngle=Infinity;const facing=idleOffset.clone().normalize();
       for(const pose of restPoses){const angle=facing.angleTo(pose);if(angle<bestAngle){bestAngle=angle;best=pose;}}
@@ -829,11 +987,11 @@ function mount(T,OrbitControls){
       }
     }
     breath.level+=((calm&&now-idleSince>2500?1:0)-breath.level)*(1-Math.exp(-dt*.5));
-    const clock=material.uniforms.uAmbientTime.value,theta=.020*Math.sin(clock*.11)*breath.level,phi=.008*Math.sin(clock*.083+1)*breath.level;
+    const clock=material.uniforms.uAmbientTime.value,theta=(portraitLift>0?.032:.063)*Math.sin(clock*.105)*breath.level,phi=.021*Math.sin(clock*.083+1)*breath.level;
     idleView.theta+=theta-breath.theta;idleView.phi=T.MathUtils.clamp(idleView.phi+phi-breath.phi,.22,Math.PI-.22);breath.theta=theta;breath.phi=phi;
     camera.position.copy(controls.target).add(idleOffset.setFromSpherical(idleView));
   }
-  function resetView(){camera.position.copy(controls.target).addScaledVector(direction,homeDistance);breath.theta=breath.phi=0;poseEase=null;viewMoved=false;controls.update();activeUntil=performance.now()+2200;wake();}
+  function resetView(){controls.target.set(0,.10,0);camera.position.copy(controls.target).addScaledVector(direction,homeDistance);breath.theta=breath.phi=0;poseEase=null;viewMoved=false;controls.update();activeUntil=performance.now()+2200;wake();}
   reset.addEventListener('click',resetView);
   canvas.addEventListener('keydown',event=>{
     if(event.key==='Home'){event.preventDefault();resetView();return;}
@@ -848,45 +1006,9 @@ function mount(T,OrbitControls){
   controls.addEventListener('end',()=>{section.dataset.clothDragging='false';activeUntil=performance.now()+2400;wake();});
 
   // ── Sky ───────────────────────────────────────────────────────────────
-  // A deep-blue dome and a sparse field of distant stars give the installation
-  // depth. Midnight overhead eases to the site navy at the horizon and below,
-  // so the hero still meets the navy page. The stars sit in real 3D space and
-  // drift with parallax as the view orbits. They are deliberately few and dim.
+  // Parallax stars above the shared sky.
   const sky={dusk:{value:reduced.matches||!document.documentElement.classList.contains('ai-intro')?1:0},explore:{value:0}};
   {
-    const dome=new T.Mesh(new T.SphereGeometry(30,48,24),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,depthTest:false,toneMapped:false,
-      uniforms:{uDusk:sky.dusk,uExplore:sky.explore,uViewport:material.uniforms.uViewportSize,uRatio:{value:1}},
-      vertexShader:`varying vec3 vDir;void main(){vDir=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader:`uniform float uDusk;uniform float uExplore;uniform vec2 uViewport;uniform float uRatio;varying vec3 vDir;
-        float hash3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
-        float noise3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
-          return mix(mix(mix(hash3(i),hash3(i+vec3(1.,0.,0.)),f.x),mix(hash3(i+vec3(0.,1.,0.)),hash3(i+vec3(1.,1.,0.)),f.x),f.y),
-            mix(mix(hash3(i+vec3(0.,0.,1.)),hash3(i+vec3(1.,0.,1.)),f.x),mix(hash3(i+vec3(0.,1.,1.)),hash3(i+vec3(1.,1.,1.)),f.x),f.y),f.z);}
-        float fbm3(vec3 p){return noise3(p)*.53+noise3(p*2.03+3.1)*.27+noise3(p*4.1+7.7)*.14+noise3(p*8.3+1.9)*.06;}
-        void main(){
-          vec3 midnight=vec3(.030,.056,.122),deep=vec3(.062,.104,.196),navy=vec3(29.,47.,78.)/255.;
-          // With the system open the night reaches lower, behind the panel.
-          float h=vDir.y+uExplore*.34;
-          vec3 c=mix(navy,deep,smoothstep(-.04,.24,h));c=mix(c,midnight,smoothstep(.22,.80,h));
-          // A soft vignette deepens the upper corners; the lower edge stays navy for the page.
-          // Nebula: a very faint navy haze, in clouds and along one inclined
-          // band, fixed in the sky so it drifts with parallax as the view turns.
-          // It never reaches the horizon, where the hero meets the page.
-          vec3 d=normalize(vDir);
-          float clouds=smoothstep(.42,.80,fbm3(d*2.3+vec3(3.1,0.,1.7)));
-          float band=exp(-pow(dot(d,normalize(vec3(.34,.62,-.71)))/.20,2.))*(.35+.65*fbm3(d*5.+2.));
-          c+=vec3(.020,.032,.064)*(clouds*.75+band*.9)*smoothstep(.06,.42,h);
-          vec2 frag=gl_FragCoord.xy/max(uViewport*uRatio,vec2(1.)),s=frag-vec2(.5,.38);
-          c*=1.-.20*smoothstep(.25,.85,length(s*vec2(1.,1.25)))*smoothstep(.25,.6,frag.y);
-          // ...and still settles to site navy at the very foot of the screen.
-          c=mix(navy,c,mix(1.,smoothstep(0.,.13,frag.y),uExplore));
-          // During the arrival the whole dome holds at midnight before warming.
-          c=mix(vec3(.047,.094,.204),c,uDusk);
-          float n=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);
-          // Display-referred navy values, written directly.
-          gl_FragColor=vec4(c+(n-.5)/255.,1.);
-        }`}));
-    dome.renderOrder=-3;dome.frustumCulled=false;skyScene.add(dome);sky.dome=dome;
     let seed=1704;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
     const COUNT=tier.stars,pos=new Float32Array(COUNT*3),star=new Float32Array(COUNT*3);
     for(let i=0;i<COUNT;i++){
@@ -916,7 +1038,7 @@ function mount(T,OrbitControls){
           c*=mix(1.,smoothstep(.02,.15,s.y),uExplore);
           // Near stars are slightly out of focus, like a lens resolving the silk.
           float glow=mix(exp(-d*4.)+exp(-d*22.)*.6,exp(-d*2.2)*.42,vSoft);
-          gl_FragColor=vec4(c*glow*vAlpha,1.);}`}));
+          gl_FragColor=vec4(c,.70*glow*vAlpha);}`}));
     field.renderOrder=-2;field.frustumCulled=false;skyScene.add(field);
     sky.field=field;
   }
@@ -978,6 +1100,78 @@ function mount(T,OrbitControls){
   // Editorial chapters, not an execution log. Only one short route plays at
   // once. Retired tools and supporting experiments remain discoverable but
   // are not presented as mandatory stages of the operating workflow.
+  // Project the actual animated vertices into the hero's clipping rectangle.
+  let mapState=null,reframe=null;
+  const lights=document.createElement('div');lights.className='silk-map';
+  lights.setAttribute('role','group');lights.setAttribute('aria-label','Instruments on the silk');
+  section.append(lights);
+  const dots=lightPositions.map((_,i)=>{
+    const b=document.createElement('button');b.type='button';
+    b.setAttribute('aria-label',window.OSL_METHOD?.raw[i]?.[0]||'Instrument '+(i+1));
+    b.addEventListener('click',()=>document.dispatchEvent(new CustomEvent('silk-pick',{detail:i})));
+    for(const ev of ['pointerenter','focus'])b.addEventListener(ev,()=>highlightNode(i));
+    for(const ev of ['pointerleave','blur'])b.addEventListener(ev,()=>highlightNode(-1));
+    lights.append(b);return b;
+  });
+  const axes=new Float32Array(20),farWarp=new T.Vector3(),nearWarp=new T.Vector3();
+  function positionLights(){
+    if(!mapState)return;
+    const r=canvas.getBoundingClientRect(),p=section.getBoundingClientRect();
+    dots.forEach((b,i)=>{
+      const c=material.uniforms.uNodeClip.value[i];
+      const x=r.left-p.left+(.5+.5*c.x/c.w)*r.width,y=r.top-p.top+(.5-.5*c.y/c.w)*r.height;
+      b.hidden=c.w<=0||x<10||x>p.width-10||y<10||y>p.height-10;
+      if(!b.hidden)b.style.transform='translate3d('+(x-11)+'px,'+(y-11)+'px,0) rotate('+axes[i]+'rad)';
+    });
+  }
+  function frameTool(id,zoom=false){
+    if(paused||reduced.matches||interacting)return;
+    const from=new T.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
+    const home=new T.Spherical().setFromVector3(direction);
+    const offset=id<0?0:(lightPositions[id][0]-.5)*.52;
+    const turn=home.theta+offset-from.theta;
+    reframe={from,turn:Math.atan2(Math.sin(turn),Math.cos(turn)),tilt:home.phi-from.phi,
+      radius:zoom?.74:id<0?1:.966,t:0,duration:zoom?3.6:1.8};
+  }
+  function advanceFrame(dt){
+    if(!reframe||paused)return;
+    const f=reframe;f.t=Math.min(1,f.t+dt/f.duration);
+    const u=T.MathUtils.smootherstep(f.t,0,1);
+    const pose=new T.Spherical(T.MathUtils.lerp(f.from.radius,homeDistance*f.radius,u),f.from.phi+u*f.tilt,f.from.theta+u*f.turn);
+    camera.position.copy(controls.target).add(idleOffset.setFromSpherical(pose));
+    if(f.t===1)reframe=null;
+  }
+  controls.addEventListener('start',()=>reframe=null);
+  reset.addEventListener('click',()=>reframe=null);
+  document.addEventListener('silk-hover',e=>highlightNode(e.detail));
+  document.addEventListener('silk-example',e=>{
+    if(paused)pause?.click();
+    if(e.detail===1)sendLight(sampleRest(.59,.73));
+    else frameTool(8,camera.position.distanceTo(controls.target)>homeDistance*.85);
+    wake();
+  });
+  document.addEventListener('silk-map',e=>{
+    const entering=!mapState;
+    mapState=e.detail;reframe=null;highlightNode(-1);
+    const state=mapState;
+    dots.forEach((b,i)=>{
+      const selected=state?.focus===i;b.classList.remove('is-arriving');
+      b.classList.toggle('is-current',selected);
+      b.classList.toggle('is-dim',!!state&&state.ids.length>0&&!selected&&!(state.focus>=0?false:state.ids.includes(i)));
+      b.classList.toggle('is-lit',!!state&&(selected||state.focus<0&&state.ids.includes(i)));
+      b.setAttribute('aria-pressed',String(selected));
+    });
+    if(!state||state.focus<0){journeyHoldUntil=0;material.uniforms.uManualSignal.value=-1;resumeAmbient()}
+    requestAnimationFrame(()=>{
+      if(mapState!==state)return;
+      resize();
+      if(!state){resetView();return}
+      if(entering&&!paused&&!reduced.matches)camera.position.sub(controls.target).normalize().multiplyScalar(homeDistance*1.12).add(controls.target);
+      frameTool(state.focus);wake();
+    });
+    wake();
+  });
+
   const ambientJourneys=[
     {name:'Intent → Judgment → Creation → Output',ids:[0,17,1,12]}
   ];
@@ -1031,7 +1225,7 @@ function mount(T,OrbitControls){
   function syncNodes(){nodeButtons=[...section.querySelectorAll('.woven-node')];
     if(!nodeButtons.length){[0,1,2,3,4].forEach((i)=>nodeUniforms[i].set(.22+i*.14,.36+(i%2)*.2,1,0));return;}
     nodeButtons.slice(0,20).forEach((b,i)=>{
-      const selected=b.getAttribute('aria-pressed')==='true';
+      const selected=mapState?mapState.focus===i:b.getAttribute('aria-pressed')==='true';
       const retired=i===15||i===16;
       nodeUniforms[i].set(...lightPositions[i],i===highlightedNode?1:retired&&!selected?(b.hidden?0:.4):journeyIds.includes(i)?1:b.hidden?.55:1,i===highlightedNode?2:selected?1:0);
     });
@@ -1046,6 +1240,11 @@ function mount(T,OrbitControls){
       const col=Math.floor(x),row=Math.floor(y),s=x-col,t=y-row,a=row*(NX+1)+col,b=a+1,c=a+NX+1,d=c+1;
       const ids=s+t<=1?[a,c,b]:[b,c,d],weights=s+t<=1?[1-s-t,t,s]:[1-t,1-s,s+t-1];
       nodeSample.set(0,0,0);for(let j=0;j<3;j++)nodeSample.addScaledVector(nodeVertex.fromArray(positions,ids[j]*3),weights[j]);
+      if(mapState){
+        nearWarp.fromArray(positions,a*3).applyMatrix4(nodeProjection);
+        farWarp.fromArray(positions,c*3).applyMatrix4(nodeProjection);
+        axes[i]=Math.atan2((nearWarp.y-farWarp.y)*height,(farWarp.x-nearWarp.x)*width);
+      }
       material.uniforms.uNodeClip.value[i].set(nodeSample.x,nodeSample.y,nodeSample.z,1).applyMatrix4(nodeProjection);
     });
   }
@@ -1098,7 +1297,7 @@ function mount(T,OrbitControls){
   }
   function pass(material,target){fsQuad.material=material;renderer.setRenderTarget(target);renderer.render(fsScene,fsCamera);}
   function present(){
-    renderer.setRenderTarget(null);renderer.setClearColor(clearColor,1);renderer.render(skyScene,camera);
+    renderer.setRenderTarget(null);renderer.setClearColor(0x000000,0);renderer.render(skyScene,camera);
     renderer.setRenderTarget(hdr);renderer.setClearColor(0x000000,0);renderer.clear();renderer.render(scene,camera);
     if(composite.uniforms.uBloom.value>0){
       let source=hdr;
@@ -1122,6 +1321,14 @@ function mount(T,OrbitControls){
       const level=T.MathUtils.smoothstep(t,.30,.50)*(1-T.MathUtils.smoothstep(t,.65,1.85));
       levels[journeyIds[j]]=Math.max(levels[journeyIds[j]],level);
     }
+    if(mapState&&mapState.focus>=0){
+      const id=count>0&&phase>.95&&phase<journeyIds.length*1.65+.6?journeyIds[Math.floor((phase-.95)/1.65)]??-1:-1;
+      if(id!==mapState.arriving){
+        mapState.arriving=id;
+        dots.forEach((b,i)=>b.classList.toggle('is-arriving',id===i));
+        document.querySelectorAll('.loom-list [data-tool]').forEach(b=>b.classList.toggle('is-arriving',+b.dataset.tool===id));
+      }
+    }
     if(!arrivalEntries.length)arrivalEntries=[...document.querySelectorAll('.method-entry')];
     arrivalEntries.forEach((entry,i)=>{
       const value=levels[i].toFixed(3);
@@ -1136,10 +1343,11 @@ function mount(T,OrbitControls){
   function wake(){if(!frameId&&canRender())frameId=requestAnimationFrame(render);}
   function render(now){frameId=0;if(!canRender())return;
     const dt=Math.min(.05,(now-(last||now))/1000);last=now;
-    if(material.uniforms.uManualSignal.value>=0.){
+    if(!paused&&material.uniforms.uManualSignal.value>=0.){
       material.uniforms.uManualSignal.value+=dt;
       if(material.uniforms.uManualSignal.value>Math.max(9,(material.uniforms.uJourneyCount.value-1)*1.65+2.4)){material.uniforms.uManualSignal.value=-1;material.uniforms.uSignalTime.value=0;}
     }
+    if(mapState?.focus>=0)journeyHoldUntil=now+1000;
     if(journeyHoldUntil&&now>journeyHoldUntil&&material.uniforms.uManualSignal.value<0){journeyHoldUntil=0;resumeAmbient();}
     if(!paused){
       material.uniforms.uAmbientTime.value+=dt;
@@ -1154,13 +1362,13 @@ function mount(T,OrbitControls){
     }
     // Rotate the viewpoint, never the pinned sculpture. Time-based movement
     // is frame-rate independent, with a gentle ramp after manual interaction.
-    if(!paused&&!interacting&&highlightedNode<0&&!settings.open&&document.body.classList.contains('exploring-system')){
+    if(!paused&&!reframe&&!interacting&&highlightedNode<0&&!settings.open&&document.body.classList.contains('exploring-system')){
       const idleRamp=T.MathUtils.clamp((now-idleSince-4000)/3000,0,1);
       const orbitAngle=-.025*(motionSettings.orbit/100)*idleRamp*idleRamp*(3-2*idleRamp)*dt;
       const offset=camera.position.clone().sub(controls.target);
       offset.applyAxisAngle(camera.up,orbitAngle);camera.position.copy(controls.target).add(offset);
     }
-    updateIdleCamera(now,dt);
+    if(mapState)advanceFrame(dt);else updateIdleCamera(now,dt);
     if(galaxy)advanceGalaxy(dt);
     else{
       // Return visits: the silk condenses out of the navy while the camera
@@ -1184,20 +1392,33 @@ function mount(T,OrbitControls){
     cableMaterial.opacity=.38*T.MathUtils.smoothstep(material.uniforms.uReveal.value,.25,.85);
     // Unrevealed silk must not write depth and silhouette the stars behind it.
     cloth.visible=galaxy?galaxy.t>.56:material.uniforms.uReveal.value>.002;
-    // The dome is a pure direction gradient: it travels with the camera.
-    sky.dome.position.copy(camera.position);
+
+
     sky.field.material.uniforms.uPixel.value=height*renderer.getPixelRatio()*.5*camera.projectionMatrix.elements[5];
-    sky.field.material.uniforms.uBuffer.value.set(width*renderer.getPixelRatio(),height*renderer.getPixelRatio());sky.dome.material.uniforms.uRatio.value=renderer.getPixelRatio();
+    sky.field.material.uniforms.uBuffer.value.set(width*renderer.getPixelRatio(),height*renderer.getPixelRatio());
     // The sky lowers gently when the system opens, and returns when it closes.
     const skyGoal=document.body.classList.contains('exploring-system')?1:0;
     sky.explore.value=reduced.matches?skyGoal:sky.explore.value+(skyGoal-sky.explore.value)*(1-Math.exp(-dt*1.3));
     updateTouch(dt);updateBeam(dt);
-    controls.update();syncNodes();updateNodeArrivals();projectNodeLights();updateNodeLabel();material.uniforms.uTime.value=time;sortCloth();updateInternalLight(now);present();
+    controls.update();syncNodes();updateNodeArrivals();projectNodeLights();positionLights();updateNodeLabel();material.uniforms.uTime.value=time;sortCloth();updateInternalLight(now);present();
     canvas.dataset.time=time.toFixed(3);canvas.dataset.drop='1';
     if(!measureStart)measureStart=now;frameCount++;
     if(now-measureStart>2000){const fps=frameCount*1000/(now-measureStart);section.dataset.lumenFps=fps.toFixed(0);section.dataset.lumenRatio=renderer.getPixelRatio().toFixed(2);
-      // Governor: after the first windows (shader compilation), sustained long frames step the resolution down.
-      if(++governorWindows>2&&!paused&&fps<47&&resolutionScale>.62){resolutionScale=Math.max(.6,resolutionScale*.86);resize();}section.dataset.lumenAzimuth=controls.getAzimuthalAngle().toFixed(3);frameCount=0;measureStart=now;}
+      // Hysteresis prevents repeated buffer reallocations near a threshold.
+      if(!paused&&!galaxy&&!interacting&&++governorWindows>1){
+        const low=tier.light?26:44, high=tier.light?36:56;
+        slow=fps<low?slow+1:0;fast=fps>high?fast+1:0;
+        if(cooldown>0)cooldown--;
+        else if(slow>=2||fast>=4){
+          const next=T.MathUtils.clamp(resolutionScale+(slow>=2?-.12:.06),.58,1);
+          slow=fast=0;
+          if(next!==resolutionScale){
+            resolutionScale=next;cooldown=2;
+            renderer.setPixelRatio(pixelRatio(width,height));resizeTargets();
+          }
+        }
+      }else{slow=fast=0;}
+      section.dataset.lumenAzimuth=controls.getAzimuthalAngle().toFixed(3);frameCount=0;measureStart=now;}
     if(!paused||now<activeUntil||galaxy||material.uniforms.uReveal.value<1||Math.abs(skyGoal-sky.explore.value)>.003)wake();
   }
   // ── Key light ─────────────────────────────────────────────────────────
@@ -1335,7 +1556,7 @@ function mount(T,OrbitControls){
           float bloom=smoothstep(.02+aSeed.w*.06,.12+aSeed.w*.06,uIntro);
           vAlpha=haze?.040*smoothstep(.02,.14,uIntro)*(1.-smoothstep(.36,.62,uIntro))
             :fibre?twinkle*bloom*(1.-smoothstep(.86,1.,uIntro))*mix(1.,.38,vSoft)*(1.-.92*smoothstep(1.,1.25,ts))/(1.+coc*coc*.02)
-            :.45*twinkle*bloom*(1.-smoothstep(.62,.95,uIntro))/(1.+coc*coc*.02);
+            :.315*twinkle*bloom*(1.-smoothstep(.62,.95,uIntro))/(1.+coc*coc*.02);
           vKind=aSeed.z;
         }`,
       fragmentShader:`varying float vAlpha;varying float vKind;varying float vSoft;
@@ -1422,6 +1643,7 @@ function mount(T,OrbitControls){
   function advanceGalaxy(dt){
     const g=galaxy;g.t=Math.min(1,g.t+dt*g.rate/GALAXY_SECONDS);
     const u=g.t,ease=x=>x*x*x*(x*(x*6-15)+10),U=g.uniforms;
+    if(portraitLift)mobileFrame(T.MathUtils.smootherstep(u,.35,.92));
     U.uIntro.value=u;U.uSpin.value+=dt*.05*(1-u*.8);U.uTime.value+=dt;
     U.uPixel.value=height*renderer.getPixelRatio()*.5*camera.projectionMatrix.elements[5];
     rig.updateWorldMatrix(true,false);
@@ -1487,6 +1709,7 @@ function mount(T,OrbitControls){
     if(!g.revealed)revealPage();
     material.uniforms.uArrive.value=-1;
     scene.remove(g.stars,g.beacons,g.threads);g.threadGeometry.dispose();g.threadMaterial.dispose();g.geometry.dispose();g.beaconGeometry.dispose();g.material.dispose();g.beaconMaterial.dispose();
+    document.querySelector(".silk-skip")?.remove();
     overture.remove();
     material.uniforms.uReveal.value=1;clearColor.copy(navyColor);renderer.setClearColor(clearColor);sky.dusk.value=1;
     controls.target.copy(homeTarget);controls.maxDistance=homeDistance*1.35;
@@ -1496,6 +1719,18 @@ function mount(T,OrbitControls){
     if(reduced.matches)html.classList.remove('ai-intro');
     else{
       galaxy=buildGalaxy();arrival=null;
+      const skip=document.createElement('button');
+      skip.type='button';skip.className='silk-skip';skip.textContent='Skip intro';
+      skip.onclick=()=>{
+        if(!galaxy)return;
+        galaxy.t=1;advanceGalaxy(0);
+        section.querySelectorAll('.copy *, .motion-toggle').forEach(el=>el.getAnimations().forEach(anim=>{
+          if(anim.effect?.getTiming().iterations===1)anim.finish();
+        }));
+        document.querySelector('.site-header')?.getAnimations().forEach(a=>{if(a.effect?.getTiming().iterations===1)a.finish()});
+        canvas.focus({preventScroll:true});
+      };
+      document.body.append(skip);
       try{sessionStorage.setItem('osl-ai-galaxy','1');}catch{}
       clearColor.copy(voidColor);renderer.setClearColor(clearColor);
       for(const type of ['pointerdown','wheel','keydown','touchstart'])addEventListener(type,hurryGalaxy,{passive:true});

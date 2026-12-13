@@ -36,7 +36,7 @@ function draw(){
     const y=s.y*height+travel*s.depth*70,fade=Math.max(0,1-Math.max(0,s.y-.55)/.4);
     if(fade<=0)continue;
     const twinkle=reduce.matches?1:.80+.20*Math.sin(time*(.3+s.depth*.4)+s.tw),py=((y%height)+height)%height;
-    ctx.globalAlpha=s.a*twinkle*fade;ctx.fillStyle=s.gold?'#f2d9a6':'#dfe7ff';
+    ctx.globalAlpha=.70*s.a*twinkle*fade;ctx.fillStyle=s.gold?'#f2d9a6':'#dfe7ff';
     if(s.soft){const g=ctx.createRadialGradient(s.x*width,py,0,s.x*width,py,s.r*2.2);g.addColorStop(0,s.gold?'#f2d9a6':'#dfe7ff');g.addColorStop(1,'rgba(223,231,255,0)');ctx.fillStyle=g;ctx.fillRect(s.x*width-s.r*2.2,py-s.r*2.2,s.r*4.4,s.r*4.4);}
     else{ctx.beginPath();ctx.arc(s.x*width,py,s.r,0,6.2832);ctx.fill();}
   }
@@ -73,7 +73,7 @@ function draw(){
     const emerge=Math.min(1,Math.max(0,(s.y-.04)/.34)),y=s.y*height+travel*s.depth*30;
     if(emerge<=0||y<0||y>height)continue;
     const twinkle=reduce.matches?1:.80+.20*Math.sin(time*(.3+s.depth*.4)+s.tw);
-    ctx.globalAlpha=s.a*twinkle*emerge;ctx.fillStyle=s.gold?'#f2d9a6':'#dfe7ff';
+    ctx.globalAlpha=.70*s.a*twinkle*emerge;ctx.fillStyle=s.gold?'#f2d9a6':'#dfe7ff';
     ctx.beginPath();ctx.arc(s.x*width,y,s.r,0,6.2832);ctx.fill();
   }
   ctx.globalAlpha=1;

@@ -1,46 +1,88 @@
-/* Optional score for the AI page. Dormant until a track is declared with
-   <meta name="osl-score" content="assets/audio/fabric-theme.mp3"> in ai.html,
-   so no request is made today. It is always off until the
-   visitor chooses it, fades in gently, sits well beneath the experience,
-   and lifts the fabric's breeze slightly with the music's own energy. */
-(()=>{'use strict';
-const SRC=document.querySelector('meta[name="osl-score"]')?.content,KEY='osl-fabric-sound',VOLUME=.30;
-if(!SRC)return;
-fetch(SRC,{method:'HEAD'}).then(r=>{if(r.ok&&/audio|mpeg|octet/.test(r.headers.get('content-type')||''))mount();}).catch(()=>{});
-function mount(){
-  const button=document.createElement('button');button.type='button';button.className='lumen-sound';
-  button.innerHTML='<i aria-hidden="true"><b></b><b></b><b></b></i><span>Sound</span>';
-  button.setAttribute('aria-pressed','false');button.setAttribute('aria-label','Play the score');document.body.append(button);
-  const audio=new Audio(SRC);audio.loop=true;audio.preload='none';audio.crossOrigin='anonymous';
-  let context=null,gain=null,analyser=null,data=null,on=false,frame=0,level=0;
-  function graph(){
-    if(context)return;
-    context=new (window.AudioContext||window.webkitAudioContext)();
-    const source=context.createMediaElementSource(audio);gain=context.createGain();gain.gain.value=0;
-    analyser=context.createAnalyser();analyser.fftSize=512;data=new Uint8Array(analyser.fftSize);
-    source.connect(analyser);analyser.connect(gain);gain.connect(context.destination);
-  }
-  function listen(){
-    frame=0;if(!analyser)return;
-    analyser.getByteTimeDomainData(data);let sum=0;for(const v of data){const x=(v-128)/128;sum+=x*x;}
-    const rms=Math.sqrt(sum/data.length);
-    // Slow attack and slower release: the music breathes into the silk, never jolts it.
-    level+=(Math.min(1,rms*5)-level)*(rms*5>level?.04:.015);
-    window.oslMusicLevel=on?level:level*.96;
-    if(on||level>.01)frame=requestAnimationFrame(listen);else window.oslMusicLevel=0;
-  }
-  async function set(next){
-    on=next;button.setAttribute('aria-pressed',String(on));button.setAttribute('aria-label',on?'Pause the score':'Play the score');
-    try{sessionStorage.setItem(KEY,on?'1':'0');}catch{}
-    graph();if(context.state==='suspended')await context.resume();
-    const now=context.currentTime;gain.gain.cancelScheduledValues(now);gain.gain.setValueAtTime(gain.gain.value,now);
-    if(on){try{await audio.play();}catch{on=false;button.setAttribute('aria-pressed','false');return;}gain.gain.linearRampToValueAtTime(VOLUME,now+3.5);if(!frame)frame=requestAnimationFrame(listen);}
-    else{gain.gain.linearRampToValueAtTime(0,now+1.4);setTimeout(()=>{if(!on)audio.pause();},1500);}
-  }
-  button.addEventListener('click',()=>set(!on));
-  // Remembered within the session, but browsers still need a gesture to begin.
-  let wanted=false;try{wanted=sessionStorage.getItem(KEY)==='1';}catch{}
-  if(wanted){button.setAttribute('aria-pressed','true');const resume=()=>{removeEventListener('pointerdown',resume);if(!on)set(true);};addEventListener('pointerdown',resume,{once:true});}
-  document.addEventListener('visibilitychange',()=>{if(!context||!on)return;const now=context.currentTime;gain.gain.cancelScheduledValues(now);gain.gain.setValueAtTime(gain.gain.value,now);gain.gain.linearRampToValueAtTime(document.hidden?0:VOLUME,now+(document.hidden?.6:2.5));});
-}
+// Recorded Fabric theme. No decoding, AudioContext or playback before activation.
+(()=>{
+ const button=document.createElement('button');
+ button.type='button';button.className='lumen-sound';button.setAttribute('aria-pressed','false');
+ button.innerHTML='<i aria-hidden="true"><b></b><b></b><b></b></i><span>Sound off</span>';
+ document.body.append(button);
+ const AC=window.AudioContext||window.webkitAudioContext;
+ if(!AC){button.hidden=true;return}
+ let ctx,bus,filter,meter,noise,buffers,enabled=false,token=0,sources=[],raf,last=0,chapter=0;
+ const label=(txt,on)=>{button.lastChild.textContent=txt;button.setAttribute('aria-pressed',String(on))};
+ const isIntro=()=>document.documentElement.classList.contains('ai-intro');
+ const curve=document.querySelector('#horizon'),room=document.querySelector('#the-lines');
+ if(room&&window.IntersectionObserver){
+   new IntersectionObserver(([entry])=>button.classList.toggle('in-room',entry.isIntersecting),
+     {rootMargin:'0px 0px -100px 0px'}).observe(room);
+ }
+ const notes=new Uint8Array(128);
+ function load(){
+   ctx=new AC();bus=ctx.createGain();bus.gain.value=0;filter=ctx.createBiquadFilter();
+   filter.type='lowpass';filter.frequency.value=7600;meter=ctx.createAnalyser();meter.fftSize=128;
+   filter.connect(meter).connect(bus).connect(ctx.destination);
+   noise=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);
+   const a=noise.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;
+ }
+ function breath(pan,seconds,hz,volume){
+   if(!enabled||document.hidden||!sources.length)return;
+   const at=ctx.currentTime,n=ctx.createBufferSource(),f=ctx.createBiquadFilter(),env=ctx.createGain();
+   n.buffer=noise;n.loop=true;f.type='bandpass';f.frequency.setValueAtTime(hz,at);f.frequency.exponentialRampToValueAtTime(hz*.48,at+seconds);f.Q.value=.85;
+   env.gain.setValueAtTime(0,at);env.gain.linearRampToValueAtTime(volume,at+seconds*.32);env.gain.linearRampToValueAtTime(0,at+seconds);
+   n.connect(f).connect(env);
+   if(ctx.createStereoPanner){const p=ctx.createStereoPanner();p.pan.value=pan;env.connect(p).connect(bus)}else env.connect(bus);
+   n.start();n.stop(at+seconds);
+ }
+ function frame(t){
+   if(!enabled||document.hidden)return;
+   if(t-last>65){
+     last=t;meter.getByteTimeDomainData(notes);let power=0;
+     for(const x of notes)power+=(x-128)**2;
+     window.oslMusicLevel=Math.min(.45,Math.sqrt(power/128)/52);
+     const next=room.getBoundingClientRect().top<innerHeight*.52?2:curve.getBoundingClientRect().top<innerHeight*.52?1:0;
+     if(next!==chapter){
+       chapter=next;filter.frequency.setTargetAtTime([7600,10000,5400][next],ctx.currentTime,1.4);
+       breath(next===2?.23:-.2,3.2,next===2?310:670,.032);
+     }
+   }
+   raf=requestAnimationFrame(frame);
+ }
+ function stop(){
+   token++;enabled=false;cancelAnimationFrame(raf);window.oslMusicLevel=0;label('Sound off',false);
+   const now=ctx.currentTime;bus.gain.cancelScheduledValues(now);bus.gain.setTargetAtTime(0,now,.045);
+   for(const n of sources)n.stop(now+.3);sources=[];
+ }
+ button.onclick=async()=>{
+   if(enabled){stop();return}
+   const id=++token;
+   enabled=true;label('Loading',true);
+   try{
+     if(!ctx)load();
+     await ctx.resume();
+     buffers??=Promise.all(['assets/audio/fabric-opening.mp3','assets/audio/fabric-theme.mp3'].map(async url=>{
+       const res=await fetch(url);if(!res.ok)throw Error('score');return ctx.decodeAudioData(await res.arrayBuffer());
+     }));
+     const [opening,theme]=await buffers;
+     if(id!==token)return;
+     const start=ctx.currentTime+.04;
+     function play(buf,when,loop,level,offset=0){
+       const n=ctx.createBufferSource(),env=ctx.createGain();n.buffer=buf;n.loop=loop;
+       env.gain.setValueAtTime(0,when);env.gain.linearRampToValueAtTime(level,when+(loop?2.4:.35));
+       if(!loop){env.gain.setValueAtTime(level,when+buf.duration-2);env.gain.linearRampToValueAtTime(0,when+buf.duration)}
+       n.connect(env).connect(filter);n.start(when,offset);sources.push(n);
+     }
+     const intro=isIntro()||scrollY<innerHeight*.45;
+     if(intro)play(opening,start,false,.82);
+     play(theme,start+(intro?opening.duration-1.6:0),true,.74);
+     bus.gain.cancelScheduledValues(start);bus.gain.setTargetAtTime(.255,start,.33);
+     label('Sound on',true);frame(performance.now());
+   }catch{if(id===token){buffers=null;if(ctx)stop();enabled=false;label('Retry sound',false)}}
+ };
+ addEventListener('visibilitychange',()=>{
+   if(!enabled||!ctx)return;
+   cancelAnimationFrame(raf);
+   if(document.hidden){ctx.suspend();window.oslMusicLevel=0}
+   else ctx.resume().then(()=>{if(enabled&&sources.length)frame(performance.now())});
+ });
+ window.addEventListener('pagehide',()=>{if(enabled&&ctx)stop()});
+ window.addEventListener('fabric:air',e=>breath(e.detail,.96,1850,.02));
+ window.addEventListener('fabric:grade',()=>breath(.24,1.35,780,.017));
 })();

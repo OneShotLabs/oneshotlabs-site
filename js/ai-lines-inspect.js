@@ -33,8 +33,8 @@ function detail(p,into){
   const m=el('div','lp-match');m.append(el('b',null,p.team||p.teamShort),el('span',null,` ${p.homeAway==='home'?'vs':'at'} ${p.opponent||p.opponentShort}`));
   const facts=el('dl','lp-facts');const fact=(k,v)=>{if(v==null||v==='')return;const w=el('div');w.append(el('dt',null,k),el('dd',null,v));facts.append(w);};
   fact('Posted line',`${p.postedLineDisplay}${p.price!=null?'  '+price(p.price):''}`);
-  fact('Final',p.teamScore!=null?`${p.teamScore}–${p.opponentScore}`:'—');
-  fact('Margin',p.margin!=null?signed(p.margin):'—');
+  if(!p.result)fact('Kickoff',api.kickTime(p));else fact('Final',p.teamScore!=null?`${p.teamScore}–${p.opponentScore}`:'—');
+  if(p.result)fact('Margin',p.margin!=null?signed(p.margin):'—');
   const badge=el('span','lp-badge osl-result-badge',result(p));badge.hidden=!p.result;const wrap=el('div','lp-result');wrap.dataset.result=p.result||'';wrap.append(badge);
   into.append(top,m,facts,wrap);
 }
@@ -46,6 +46,7 @@ const bar=el('div','lines-inspect-bar');bar.setAttribute('role','region');bar.se
 const strip=el('div','lines-pick');strip.setAttribute('aria-live','polite');strip.hidden=true;
 const wash=el('div','lines-league-wash');wash.setAttribute('aria-hidden','true');
 stage.append(wash,strip,bar);
+new ResizeObserver(()=>stage.style.setProperty('--bar-height',bar.offsetHeight+'px')).observe(bar);
 let league='all',week=null,pinned=null,inspecting=false;
 
 function leagueGroup(host,cls){
@@ -54,6 +55,11 @@ function leagueGroup(host,cls){
   for(const k of ['all','NCAAF','NFL']){const b=btn(cls,`${LG[k]} (${n(k)})`);b.dataset.league=k;b.setAttribute('aria-pressed',String(k===league));b.addEventListener('click',()=>setLeague(k));g.append(b);}
 }
 function setLeague(k){
+  if(k!=='all'){
+    if(pinned&&pinned.dataset.league!==k)showPick(null,true);
+    const row=section.querySelector('.wall-board .is-picked');
+    if(row&&row.dataset.league!==k)row.click();
+  }
   league=k;section.dataset.league=k;api.setLeague(k);
   section.querySelectorAll('[data-league][aria-pressed]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.league===k)));
   section.querySelectorAll('.role-card .wp-row,.wall-board .role-card .wp-row').forEach(r=>r.classList.toggle('is-off',k!=='all'&&r.dataset.league!==k));
@@ -80,16 +86,20 @@ function buildBar(){
   range.addEventListener('input',paint);wk.append(lab,range,out);
   const back=btn('lib-back','Back to title');back.addEventListener('click',()=>inspect(false));
   const enter=el('a','lib-enter');enter.href='https://oneshotlines.com';enter.rel='noopener';enter.append('Enter OneShotLines ',el('span',null,'↗'));enter.lastChild.setAttribute('aria-hidden','true');
-  const hint=el('span','lib-hint','Drag to look along the wall');
+  const hint=el('span','lib-hint','Select a screen to zoom · Drag to pan');
   const row1=el('div','lib-row'),row2=el('div','lib-row lib-row-foot');row1.append(lg,wk);row2.append(back,hint,enter);
   bar.append(row1,row2);if(inspecting)paint();
 }
 function picksOn(on){
+  for(const n of section.querySelectorAll('.wall-scene [data-zoom]')){
+    if(on){n.tabIndex=0;n.setAttribute('role','group');n.setAttribute('aria-keyshortcuts','Enter Space');}
+    else {n.removeAttribute('tabindex');n.removeAttribute('role');}
+  }
   section.querySelectorAll('.wall-scene [data-pick]').forEach(n=>{if(on){n.tabIndex=0;n.setAttribute('role','button');const p=api.pick(n.dataset.pick);if(p)n.setAttribute('aria-label',`${p.teamShort} ${p.postedLineDisplay}${p.result?', '+result(p):''}. Show detail`);}else{n.removeAttribute('tabindex');n.removeAttribute('role');n.removeAttribute('aria-label');n.classList.remove('is-picked');}});
 }
 function showPick(n,pin){
   const p=n&&api.pick(n.dataset.pick);if(pin)pinned=p?n:null;
-  section.querySelectorAll('.is-picked').forEach(x=>x.classList.toggle('is-picked',x===n&&!!p));detail(p||null,strip);
+  section.querySelectorAll('.wall-scene .is-picked').forEach(x=>x.classList.remove('is-picked'));if(p)n.classList.add('is-picked');detail(p||null,strip);
 }
 function inspect(on){
   if(on===inspecting)return;inspecting=on;section.classList.toggle('is-inspecting',on);bar.hidden=!on;
@@ -111,12 +121,17 @@ addEventListener('pointerup',endDrag);addEventListener('pointercancel',endDrag);
 section.addEventListener('click',e=>{if(swallow){e.stopPropagation();e.preventDefault();swallow=false;}},true);
 section.addEventListener('keydown',e=>{if(!inspecting||e.target.matches('input'))return;const k={ArrowLeft:[120,0],ArrowRight:[-120,0],ArrowUp:[0,80],ArrowDown:[0,-80]}[e.key];if(k){api.panBy(...k);e.preventDefault();}});
 // Hover previews a pick, click or Enter pins it, leaving restores the pinned one.
-section.addEventListener('pointerover',e=>{if(!inspecting||e.pointerType==='touch')return;const n=e.target.closest('.wall-scene [data-pick]');if(n)showPick(n);});
-section.addEventListener('pointerout',e=>{if(!inspecting||e.pointerType==='touch')return;const n=e.target.closest('.wall-scene [data-pick]');if(n&&!n.contains(e.relatedTarget))showPick(pinned);});
-section.addEventListener('click',e=>{if(!inspecting)return;const n=e.target.closest('.wall-scene [data-pick]');if(n)showPick(pinned===n?null:n,true);});
-section.addEventListener('focusin',e=>{if(inspecting&&e.target.matches('.wall-scene [data-pick]'))showPick(e.target);});
-section.addEventListener('keydown',e=>{if(e.key==='Escape'&&inspecting){if(pinned){showPick(null,true);}else inspect(false);e.preventDefault();return;}
-  if(inspecting&&(e.key==='Enter'||e.key===' ')&&e.target.matches('.wall-scene [data-pick]')){e.preventDefault();showPick(pinned===e.target?null:e.target,true);}});
+section.addEventListener('pointerover',e=>{if(pinned||!inspecting||e.pointerType==='touch')return;const n=e.target.closest('.wall-scene [data-pick]');if(n)showPick(n);});
+section.addEventListener('pointerout',e=>{if(pinned||!inspecting||e.pointerType==='touch')return;const n=e.target.closest('.wall-scene [data-pick]');if(n&&!n.contains(e.relatedTarget))showPick(pinned);});
+section.addEventListener('click',e=>{if(!inspecting)return;const n=e.target.closest('.wall-scene [data-pick]');const panel=e.target.closest('.wall-scene [data-zoom]');
+  if(n)showPick(pinned===n?null:n,true);else showPick(null,true);
+  if(panel&&(!n||!panel.classList.contains('focused-screen')))api.focusPanel(panel);});
+section.addEventListener('focusin',e=>{if(!pinned&&inspecting&&e.target.matches('.wall-scene [data-pick]'))showPick(e.target);});
+section.addEventListener('keydown',e=>{if(e.key==='Escape'&&inspecting){if(pinned){showPick(null,true);}else if(scene().classList.contains('has-focus'))api.focusPanel(null);else inspect(false);e.preventDefault();return;}
+  if(inspecting&&(e.key==='Enter'||e.key===' ')&&e.target.matches('.wall-scene [data-zoom]')){
+    e.preventDefault();showPick(null,true);api.focusPanel(e.target);return;
+  }
+  if(inspecting&&(e.key==='Enter'||e.key===' ')&&e.target.matches('.wall-scene [data-pick]')){e.preventDefault();showPick(pinned===e.target?null:e.target,true);const panel=e.target.closest("[data-zoom]");if(panel&&!panel.classList.contains("focused-screen"))api.focusPanel(panel);}});
 // The controls unlock with the title; scrolling the section away closes them.
 new MutationObserver(()=>{if(!section.classList.contains('is-titled')&&inspecting)inspect(false);}).observe(section,{attributes:true,attributeFilter:['class']});
 
@@ -132,12 +147,20 @@ function wirePhone(){
   const filter=board.querySelector('.wall-board-filter');if(filter)leagueGroup(filter,'wbf-pill');
   const box=board.querySelector('.wall-board-detail');
   if(box){box.hidden=false;box.append(el('span','wbd-hint','Tap a pick for its line, score and grade.'));
-    board.querySelectorAll('.role-card [data-pick]').forEach(r=>{r.tabIndex=0;r.setAttribute('role','button');const p=api.pick(r.dataset.pick);if(p)r.setAttribute('aria-label',`${p.teamShort} ${p.postedLineDisplay}, ${result(p)}. Show detail`);
+    board.querySelectorAll('.role-card [data-pick]').forEach(r=>{r.tabIndex=0;r.setAttribute('role','button');const p=api.pick(r.dataset.pick);if(p)r.setAttribute('aria-label',`${p.teamShort} ${p.postedLineDisplay}, ${result(p)||api.kickTime(p)}. Show detail`);
       const go=()=>{const same=r.classList.contains('is-picked');board.querySelectorAll('.is-picked').forEach(x=>x.classList.remove('is-picked'));if(same){box.replaceChildren(el('span','wbd-hint','Tap a pick for its line, score and grade.'));return;}r.classList.add('is-picked');detail(p,box);box.hidden=false;};
       r.addEventListener('click',go);r.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});});}
   setLeague(league);
 }
 section.addEventListener('lines:build',e=>{
+  if(inspecting&&e.detail.mode==='wall'){
+    const id=pinned?.dataset.pick,previousWeek=week;
+    picksOn(true);buildBar();setLeague(league);
+    const index=api.feed.weeks.findIndex(w=>w.issue===previousWeek);
+    if(index>=0){const range=bar.querySelector('input');range.value=index;range.dispatchEvent(new Event('input'));}
+    showPick([...section.querySelectorAll('.wall-scene [data-pick]')].find(n=>n.dataset.pick===id),true);
+    return;
+  }
   if(e.detail.mode==='phone'){inspect(false);wirePhone();}
   else{stage.append(hud);inspecting=false;section.classList.remove('is-inspecting');bar.hidden=true;strip.hidden=true;buildBar();setLeague('all');}
 });

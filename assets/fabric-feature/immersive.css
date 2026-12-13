@@ -31,7 +31,7 @@
 .arrows button.explore-cue:enabled{color:#1d2f4e;background:#dec68e;border-color:#f0dfba;box-shadow:0 0 0 5px #c5a05918,0 0 24px #c5a05948;animation:explore-arrow 2s ease-in-out 3}
 @keyframes explore-arrow{0%,100%{transform:translateX(0);box-shadow:0 0 0 3px #c5a05912,0 0 16px #c5a05930}50%{transform:translateX(3px);box-shadow:0 0 0 8px #c5a05922,0 0 28px #c5a05955}}
 @media(prefers-reduced-motion:reduce){.arrows button.explore-cue:enabled{animation:none;transform:none}}
-.evolution .timeline{grid-template-columns:repeat(7,minmax(0,1fr))}
+.evolution .timeline{grid-template-columns:repeat(9,minmax(0,1fr))}
 #phase-7 .art{background:#1d2f4e}
 #phase-7 .art img{object-fit:contain;width:100%;height:100%}
 /* Keep the condensed masthead centered within narrow screens. */
