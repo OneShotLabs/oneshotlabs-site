@@ -330,3 +330,47 @@ body.fabric-next #the-lines.is-wall .lines-stage::after{opacity:0}
 @media(max-width:760px){
  body.fabric-next .lumen-sound.in-room{left:14px;right:auto;top:8px;border-radius:18px}
 }
+
+/* The opening signature sits just above the aperture on the way into the room. */
+#the-lines .lines-signature{
+ position:absolute;z-index:4;pointer-events:none;left:50%;top:var(--entry-y,23.5%);
+ width:clamp(238px,23vw,370px);transform:translate(-50%,-50%);
+ opacity:0;transition:opacity .38s ease-in;
+ filter:drop-shadow(0 2px 3px #010617) drop-shadow(0 0 10px #010617);
+}
+#the-lines .lines-signature img{display:block;width:100%;height:auto}
+#the-lines .lines-signature.present{opacity:1;transition:opacity .12s ease-out}
+#the-lines .lines-signature.present img{animation:lines-write .48s cubic-bezier(.2,.68,.32,1) both}
+#the-lines .lines-signature::after{
+ content:"";position:absolute;inset:0;background:#ffda86;
+ -webkit-mask:url('/assets/lines/OneShotLines-lockup-white.svg') center/contain no-repeat;
+ mask:url('/assets/lines/OneShotLines-lockup-white.svg') center/contain no-repeat;
+ opacity:0;
+}
+#the-lines .lines-signature.present::after{animation:lines-gild .55s ease-out both}
+@keyframes lines-write{
+ from{clip-path:inset(0 84% 0 0)}
+ to{clip-path:inset(0)}
+}
+@keyframes lines-gild{
+ 0%{clip-path:inset(0 94% 0 0);opacity:1}
+ 35%{opacity:.82}
+ 100%{clip-path:inset(0 0 0 97%);opacity:0}
+}
+#the-lines .lines-signature.masthead{
+ top:calc(max(62px,8vh) / 2);width:min(53vw,240px,26vh);
+}
+#the-lines.wall-phone-mode .wall-phone-room::after{background:linear-gradient(#030914f5,#070e19aa 34%,#050b14 100%)}
+#the-lines.wall-phone-mode .lines-title{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#the-lines.wall-phone-mode .wall-board{max-height:calc(100svh - max(62px,8vh) - 170px)}
+#the-lines.wall-phone-mode.is-titled .lines-copy p.standfirst{animation-delay:0s}
+#the-lines.wall-phone-mode.is-titled .lines-copy .lines-cta{animation-delay:.12s}
+#the-lines.wall-phone-mode.is-titled .lines-copy .lines-story-btn{animation-delay:.22s}
+@media(max-width:760px),(orientation:portrait){
+ body.fabric-next .lumen-sound.in-room{top:calc(max(62px,8vh) / 2 - 21px);bottom:auto;left:10px;right:auto;width:42px;height:42px;justify-content:center}
+ body.fabric-next .lumen-sound.in-room span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+}
+@media(prefers-reduced-motion:reduce){
+ #the-lines .lines-signature.present,#the-lines .lines-signature.present img,#the-lines .lines-signature.present::after{transition:none;animation:none}
+}
+html.osl-motion-paused #the-lines .lines-signature,html.osl-motion-paused #the-lines .lines-signature.present img,html.osl-motion-paused #the-lines .lines-signature.present::after{transition:none;animation:none}

@@ -17,7 +17,9 @@ const PLAY=[[0,0],[.45,.02],[1.26,.10],[2.85,.30],[4.8,.435],[5.85,.49],[8.05,.6
 let t0=null;window.__linesPlay={p:0,flat:0,started:false,done:false};
 function playAt(now){
   if(t0==null)return{p:0,flat:0};if(still()){t0=now-12000;return{p:.86,flat:1};}
-  const t=(now-t0)/1000*(mode==='phone'?1.46:1);let p=PLAY.at(-1)[1];
+  const elapsed=(now-t0)/1000;
+  // Land on the phone board at 1.5s, then give the scores their original cadence.
+  const t=mode==='phone'?Math.min(elapsed,1.5)*1.9+Math.max(0,elapsed-1.5)*1.46:elapsed;let p=PLAY.at(-1)[1];
   for(let i=1;i<PLAY.length;i++)if(t<PLAY[i][0]){const [a,pa]=PLAY[i-1],[b,pb]=PLAY[i];p=lerp(pa,pb,(t-a)/(b-a));break;}
   return{p,flat:clamp(t/.45),t};
 }
@@ -50,6 +52,33 @@ let prewarmNow=false,league='all',through=null,ledgerSub=null,sweep=null,crawls=
 // wall warped onto a portrait screen would leave the type unreadably small).
 const phoneBox=el('div','wall-phone');stage.insertBefore(phoneBox,stage.querySelector('.lines-room'));
 const isPhone=()=>W<760||W/H<1;
+
+// The masthead is outside the rebuilt panels, so a feed refresh cannot replay it.
+// Keep the article heading as the only accessible name for the section.
+const signature=el('div','lines-signature');
+signature.setAttribute('aria-hidden','true');
+const wordmark=section.querySelector('.lines-lockup').cloneNode(false);
+wordmark.removeAttribute('class');wordmark.alt='';
+signature.append(wordmark);stage.append(signature);
+function identityAt(phone,p,top,paused){
+  return {
+    visible:phone ? top<.31 : top<.18&&!paused&&p<.18,
+    titled:p>=(phone ? .413 : T.title)
+  };
+}
+function identify(phone,p,top){
+  const state=identityAt(phone,p,top,still());
+  // Hold the desktop mark above the aperture as the room scrolls into place.
+  if(!phone&&state.visible)set(signature,'--entry-y',Math.round((.235-Math.max(0,top))*innerHeight)+'px');
+  if(signature.classList.contains('present')!==state.visible)signature.classList.toggle('present',state.visible);
+  if(signature.classList.contains('masthead')!==phone)signature.classList.toggle('masthead',phone);
+  return state.titled;
+}
+// A slow publication request must not delay the name.
+new IntersectionObserver(([entry],observer)=>{
+  if(ready){observer.disconnect();return}
+  identify(innerWidth<760||innerWidth<innerHeight,0,entry.boundingClientRect.top/innerHeight);
+},{threshold:[0,.7,.83,1]}).observe(section);
 
 const styleCache=new WeakMap();
 function set(n,k,v){v=typeof v==='number'?String(Math.round(v*1e4)/1e4):v;let m=styleCache.get(n);if(!m)styleCache.set(n,m=new Map());if(m.get(k)===v)return;m.set(k,v);if(k==='transform')n.style.transform=v;else n.style.setProperty(k,v);}
@@ -307,7 +336,7 @@ function update(){
     if(key!==drawn){let ok;if(p<T.ap[1])ok=drawFrame(glide[0],ap);else{let i=Math.round((gl-.47*Math.sin(gl*2*Math.PI)/(2*Math.PI))*(glide.length-1));while(i>0&&!(glide[i].complete&&glide[i].naturalWidth))i--;ok=drawFrame(glide[i]);}if(ok)drawn=key;}
   }
   // The title takes over with a CSS unveil (no per-frame styling of the wall).
-  const titled=p>=T.title;if(section.classList.contains('is-titled')!==titled)section.classList.toggle('is-titled',titled);
+  const titled=identify(phone,p,r.top/H);if(section.classList.contains('is-titled')!==titled)section.classList.toggle('is-titled',titled);
   // Each screen blooms open from its centre line with a gold flash, then its
   // content glides up into place. Transform and opacity only.
   for(const P of panels){if(prewarm){set(P.on,'transform','scaleY(1)');set(P.on,'opacity',1);set(P.flash,'opacity',0);set(P.box,'opacity',1);set(P.box,'transform','translateY(0%)');continue;}const o=seg(p,P.on0,P.on0+.024),e4=1-Math.pow(1-o,4);

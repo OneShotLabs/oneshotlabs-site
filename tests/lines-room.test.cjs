@@ -24,3 +24,20 @@ test('Camera stays continuous across all cues and returns to full room',()=>{
  for(let i=1;i<=1000;i++){const c=cam(i/1000,.5);assert.ok(c.z>=1&&c.z<=1.72);assert.ok(Math.abs(c.x-last.x)<14);last=c;}
  assert.equal(last.z,1);assert.equal(last.x,1280);
 });
+test('The name arrives before the camera move and stays on the phone through the ledger',()=>{
+ const env={mode:'phone',window:{},still:()=>false};
+ const sample=vm.runInNewContext(part('const clamp=','const ease=')+part('const PLAY=','// Starts when')+part('const T={ap:', 'const FEED_URL=')+part('function identityAt','function identify')+
+   ';t0=0;(ms,top=0)=>{t0=0;const {p}=playAt(ms);return {...identityAt(mode==="phone",p,top,still()),p}}',env);
+ assert.equal(sample(0,.29).visible,true);
+ for(const ms of [0,500,1500,3200,8000,60000])assert.ok(sample(ms).visible);
+ assert.ok(Math.abs(sample(1500).p-.30)<1e-8);
+ assert.equal(sample(2000).titled,false);
+ assert.equal(sample(3100).titled,true);
+ env.still=()=>true;assert.ok(sample(100).visible&&sample(100).titled);
+ env.mode='wall';assert.equal(sample(100).visible,false);
+ env.still=()=>false;
+ assert.equal(sample(0,.23).visible,false);
+ assert.ok(sample(500).visible);
+ assert.equal(sample(2500).visible,false);
+ assert.ok(sample(11000).titled);
+});
