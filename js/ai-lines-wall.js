@@ -62,7 +62,7 @@ wordmark.removeAttribute('class');wordmark.alt='';
 signature.append(wordmark);stage.append(signature);
 function identityAt(phone,p,top,paused){
   return {
-    visible:phone ? top<.31 : top<.18&&!paused&&p<.18,
+    visible:phone ? (top<.31||p>0) : top<.18&&!paused&&p<.18,
     titled:p>=(phone ? .413 : T.title)
   };
 }

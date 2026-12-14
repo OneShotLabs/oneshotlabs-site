@@ -29,6 +29,8 @@ test('The name arrives before the camera move and stays on the phone through the
  const sample=vm.runInNewContext(part('const clamp=','const ease=')+part('const PLAY=','// Starts when')+part('const T={ap:', 'const FEED_URL=')+part('function identityAt','function identify')+
    ';t0=0;(ms,top=0)=>{t0=0;const {p}=playAt(ms);return {...identityAt(mode==="phone",p,top,still()),p}}',env);
  assert.equal(sample(0,.29).visible,true);
+ assert.equal(sample(0,.45).visible,false);
+ assert.equal(sample(8000,.45).visible,true);
  for(const ms of [0,500,1500,3200,8000,60000])assert.ok(sample(ms).visible);
  assert.ok(Math.abs(sample(1500).p-.30)<1e-8);
  assert.equal(sample(2000).titled,false);
