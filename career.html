@@ -27,6 +27,7 @@
   <link rel="stylesheet" href="css/style.css?v=20260928-cream" />
   <link rel="stylesheet" href="css/site-motion.css?v=20260913-review2" />
   <link rel="stylesheet" href="css/career-credit-book.css?v=20260925-merged" />
+  <link rel="stylesheet" href="career-intelligence/styles.css?v=2026121801" />
   <script src="js/analytics.js?v=20260928" defer></script>
   <script src="js/navy-veil.js?v=20260920-ai-route" defer></script>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -175,8 +176,9 @@
           poster="assets/video/career-oneshotlens-poster-20260927-v15.jpg"
           disablepictureinpicture
         >
-          <source src="assets/video/career-final-oneshotlens-4k-20261015-v19.mp4" type="video/mp4" media="(min-width: 1200px) and (min-resolution: 1.5dppx)" />
-          <source src="assets/video/career-final-oneshotlens-1080p-20261015-v19.mp4" type="video/mp4" />
+          <source src="assets/video/OneShotLens-v19.1-4k.mp4" type="video/mp4" media="(min-width: 1200px) and (min-resolution: 1.5dppx)" />
+          <source src="assets/video/OneShotLens-v19.1-1080p.mp4" type="video/mp4" />
+          <track kind="captions" src="assets/video/OneShotLens-v19.1.en.vtt" srclang="en" label="English" />
         </video>
         <button class="career-film-audio" id="career-film-audio" type="button" aria-label="Play narration and restart animation" aria-pressed="false">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5l4.5 4V5Zm4.5 4.5a4 4 0 0 1 0 5m2.5-8a8 8 0 0 1 0 11" /></svg>
@@ -222,17 +224,32 @@
     </div>
   </section>
 
-  <section class="career-intelligence-section" aria-labelledby="career-intelligence-title">
-    <h2 class="visually-hidden" id="career-intelligence-title">Applied Intelligence Systems</h2>
-    <iframe
-      class="career-intelligence-frame"
-      id="career-intelligence-frame"
-      src="career-intelligence/index.html?v=28"
-      title="Interactive portfolio of applied intelligence systems"
-      loading="lazy"
-      scrolling="no"
-    ></iframe>
-  </section>
+  <div class="osl-site">
+    <section id="appliedIntelligenceSection" class="ais wrap" aria-labelledby="ais-title">
+      <div class="lead">
+        <div><h2 id="ais-title">Applied Intelligence<br>Systems</h2></div>
+        <div><p>A portfolio of applied intelligence systems I have designed and built for commercial real estate and institutional finance. Spanning working prototypes, active pilots, and production workflows, they connect complex information to decision-ready work with human judgment built into every consequential step.</p></div>
+      </div>
+      <div class="signature" id="aisRule23"></div>
+      <div class="system">
+        <div class="tabline"><div id="disciplineTabs" role="tablist" aria-label="Built workflow disciplines"></div>
+          <button id="toggleAllIndexBtn" aria-pressed="false" aria-controls="workflowsGrid"><svg width="18" height="16" aria-hidden="true" stroke="currentColor" stroke-width="1.5"><path d="M0 3h3m2 0h13M0 8h3m2 0h13M0 13h3m2 0h13"/></svg><span>View all 10 as index</span></button>
+        </div>
+        <div id="disciplinePanel" role="tabpanel">
+          <div id="disciplineContext"></div>
+          <div id="workflowsGrid"></div>
+          <div id="systemDetailSheet" class="night" hidden role="region" aria-labelledby="sheet-title"></div>
+        </div>
+        <svg class="wires" id="filament" aria-hidden="true"></svg>
+      </div>
+      <button id="toggleMapBtn" class="row" aria-controls="fullMapPanel" aria-expanded="false"><span>Complete Architecture Map<small class="mono">8 inputs · 10 workflows · Human Review · 6 deliverables</small></span><span class="cross"></span></button>
+      <div id="fullMapPanel" hidden>
+        <div class="row"><p id="mapReadout" aria-live="polite">Select any node to inspect its upstream inputs and authorized outputs.</p><button id="reset">Reset</button></div>
+        <div class="pan" tabindex="0" role="region" aria-label="25-node map. Scroll horizontally to explore all columns."><div id="mapBoard"><svg class="wires" id="mapSvg" aria-hidden="true"></svg></div></div>
+      </div>
+      <blockquote><span>“The standard remains high.</span> The path from idea to execution compresses every day.”</blockquote>
+    </section>
+  </div>
 
   <footer class="site-footer">
     <div class="container-wide">
@@ -252,45 +269,6 @@
   <script src="js/career-lifecycle.js?v=20260925-full-duration" defer></script>
   <script src="js/career-credit-book.js?v=20260925-merged" defer></script>
   <script src="js/site-motion.js?v=20260913-review2" defer></script>
-  <script>
-    (() => {
-      const frame = document.getElementById("career-intelligence-frame");
-      if (!frame) return;
-      let frameReady = false;
-      let frameVisible = false;
-      let activated = false;
-      let activationAttempts = 0;
-      let activationTimer = 0;
-      const activateFrame = () => {
-        if (!frameReady || !frameVisible || activated) return;
-        frame.contentWindow?.postMessage({ type: "career-intelligence-activate" }, location.origin);
-        activationAttempts += 1;
-        clearTimeout(activationTimer);
-        if (activationAttempts < 8) activationTimer = setTimeout(activateFrame, 250);
-      };
-      addEventListener("message", (event) => {
-        if (event.origin !== location.origin) return;
-        if (event.data?.type === "career-intelligence-ready") {
-          frameReady = true;
-          activateFrame();
-        }
-        if (event.data?.type === "career-intelligence-activated") {
-          activated = true;
-          clearTimeout(activationTimer);
-        }
-        if (event.data?.type === "career-intelligence-height") {
-          const height = Math.max(900, Math.min(7000, Number(event.data.height) || 0));
-          frame.style.height = `${height}px`;
-        }
-      });
-      const activate = new IntersectionObserver((entries, observer) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
-        frameVisible = true;
-        activateFrame();
-        observer.disconnect();
-      }, { threshold: .12, rootMargin: "0px 0px -8% 0px" });
-      activate.observe(frame);
-    })();
-  </script>
+  <script src="career-intelligence/app.js?v=2026121801" defer></script>
 </body>
 </html>
