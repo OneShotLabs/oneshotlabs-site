@@ -226,11 +226,11 @@ const PHOTOS = [
   {
     src: "images/photo-2025-09-mountain-lake.jpg",
     alt: "Mountain lake and surrounding peaks, Glacier National Park — Fujifilm X100V photography",
-    width: 540, height: 360,
+    width: 1378, height: 919,
     month: "September",
     year: 2025,
     caption: "",
-    ratio: "540 / 360",
+    ratio: "1378 / 919",
     // Landscape/self-portrait, no kids in frame — public per instruction.
     visibility: "public",
     location: "Glacier National Park",
