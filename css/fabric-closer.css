@@ -1,0 +1,33 @@
+/* Silk in motion: one film, which the visitor can take over at any moment. */
+body.silk-dive{overflow:hidden}
+body.silk-dive .fabric #fabric-breath{touch-action:none!important;cursor:grab}
+/* The same full picture from the first frame of the film to the last. */
+@property --silk-foot{syntax:'<number>';inherits:false;initial-value:0}
+body.fabric-next:not(.exploring-system) .fabric #fabric-breath{--silk-foot:0;transition:--silk-foot 1.2s ease;-webkit-mask-image:linear-gradient(#000 0%,#000 78%,rgb(0 0 0/var(--silk-foot)) 100%)!important;mask-image:linear-gradient(#000 0%,#000 78%,rgb(0 0 0/var(--silk-foot)) 100%)!important}
+body.silk-shot:not(.exploring-system) .fabric #fabric-breath{--silk-foot:1}
+/* The page's words leave gently as the camera sets off. */
+body.silk-shot :is(.fabric .copy,.lumen-invite,.ai-next,.ai-rail,.site-header,.lumen-curve-link,.fabric-dial){transition:opacity .9s ease,visibility .9s!important}
+body.silk-dive .fabric[data-cloth-dragging="true"] #fabric-breath{cursor:grabbing}
+body.silk-shot .fabric .copy{visibility:hidden}
+body.silk-shot .fabric .motion-toggle{display:none!important}
+.silk-bar{position:absolute;inset:auto 0 0;z-index:7;display:flex;align-items:center;gap:clamp(18px,2.4vw,34px);padding:0 5vw clamp(22px,3.6vh,36px);color:#f6f1e6;pointer-events:none;font:400 15px/1.4 "Source Sans 3",Inter,Arial,sans-serif}
+.silk-bar[hidden]{display:none}
+.silk-bar button{pointer-events:auto;min-height:44px;padding:6px 0;background:none;border:0;color:#f1eadb;font:inherit;cursor:pointer;text-shadow:0 1px 10px #0a1532,0 0 2px #0a1532;transition:color .3s,opacity .8s}
+.silk-bar button:hover{color:#fff}
+.silk-play:focus-visible,.silk-bar button:focus-visible{outline:1px solid #ffdf99;outline-offset:4px}
+.silk-close:focus:not(:focus-visible){outline:0}
+.silk-lights{display:flex;gap:clamp(16px,2vw,28px);transition:opacity 1s,visibility 1s}
+.silk-lights button{display:inline-flex;align-items:center;gap:10px}
+.silk-lights i{width:16px;height:16px;border-radius:50%;box-shadow:0 0 0 1px #fffdf855;transition:box-shadow .4s}
+.silk-lights [data-light=Blue] i{background:#3f74d6}.silk-lights [data-light=Moon] i{background:#c9d6ea}.silk-lights [data-light=Gold] i{background:#d9a94a}
+.silk-lights button[aria-pressed=true]{color:#ffe3ac}.silk-lights button[aria-pressed=true] i{box-shadow:0 0 0 3px #0c1834,0 0 0 4px #ffe3ac}
+.silk-hint{margin:0;color:#e3e7ec;text-shadow:0 1px 10px #0a1532}
+.silk-again{margin-left:auto}
+.fabric[data-silk=film] .silk-lights,.fabric[data-silk=film] .silk-again{opacity:0;visibility:hidden}
+.fabric[data-silk=film] .silk-lights{position:absolute}
+.fabric[data-silk=film] .silk-hint{animation:silk-hint 7s 8s ease both}
+@keyframes silk-hint{0%,100%{opacity:0}18%,80%{opacity:.85}}
+.fabric[data-silk=after] .silk-bar{animation:silk-in 1.4s 2.6s ease both}
+@keyframes silk-in{from{opacity:0}}
+@media(max-width:700px){.silk-bar{padding:0 20px max(18px,env(safe-area-inset-bottom));gap:16px}.silk-lights{gap:14px}.silk-lights button{gap:7px}}
+@media(prefers-reduced-motion:reduce){.fabric .silk-bar,.fabric .silk-bar *{animation:none!important;transition:none!important}}

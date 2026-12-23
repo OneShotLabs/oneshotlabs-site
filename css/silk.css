@@ -118,47 +118,6 @@ body.fabric-material-study.exploring-system #woven-method.is-index{padding-botto
 .loom-demo p{overflow-wrap:anywhere}
 @media(max-width:1000px) and (min-width:701px){.loom-grid.grid-study{grid-template-columns:23% 43% 26%;gap:4%}}
 
-/* Model credits float in the open sky, separate from the operating tools. */
-.silk-history{position:absolute;right:5vw;bottom:76px;z-index:6;isolation:isolate;color:#f6f0e4;text-shadow:0 1px 4px #061228,0 0 14px #081933;cursor:default}
-.ai-intro .silk-history,.silk-shot .silk-history,.exploring-system .silk-history{display:none}
-.history-line,.history-stops{display:flex;align-items:center}
-.silk-history button{padding:0;border:0;background:none;cursor:pointer;color:inherit;text-shadow:inherit}
-.silk-history .history-name{font:500 11px/1.2 var(--font-label);letter-spacing:.22em;text-transform:uppercase;color:#ebce94;min-height:40px;padding-right:12px}
-.history-stops button{position:relative;width:46px;height:40px;font:400 12px/1 Inter,sans-serif;letter-spacing:.04em;font-variant-numeric:tabular-nums;color:#d5dcea}
-.history-stops button+button::before{content:"";position:absolute;height:1px;width:19px;left:-9.5px;top:50%;background:linear-gradient(90deg,#c79c5655,#ebca89a6,#c79c5655)}
-.history-stops button:last-child{color:#fbd998}
-.history-stops button:last-child::after{content:"✦";position:absolute;top:50%;transform:translateY(-50%);right:-6px;font-size:12px;text-shadow:0 0 8px #ffcd70}
-.silk-history button:hover,.silk-history button[aria-expanded=true],.silk-history a:hover{color:#ffdf9d;text-shadow:0 0 10px #efb34eaa}
-.silk-history :focus-visible{outline:1px solid #f5d797;outline-offset:2px}
-#history-note{position:absolute;bottom:100%;right:0;width:min(310px,81vw);text-align:right;padding-bottom:8px}
-.silk-history::before{content:"";position:absolute;inset:-28px -40px;z-index:-1;background:radial-gradient(ellipse,#08183399,transparent 72%);pointer-events:none}
-#history-note::before{content:"";position:absolute;inset:-75px -95px -60px -100px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse,#08152ff5 12%,#0b1936da 43%,transparent 73%)}
-#history-note .history-meta{font:500 11px/1.45 var(--font-label);letter-spacing:.17em;text-transform:uppercase;color:#f2d395}
-#history-note h2{font:400 26px/1.25 "Bodoni Moda",Georgia,serif;margin:5px 0;color:#fff9ee}
-#history-note p{font:400 15px/1.4 "Source Sans 3",sans-serif;margin:0 0 8px;color:#f2f4fa;text-wrap:pretty}
-#history-note a{font:400 12px/1.6 Inter,sans-serif;color:#f6d999;text-decoration:none}
-@media(prefers-reduced-motion:no-preference){
- .history-stops button+button::before{background:linear-gradient(90deg,#d3a45266 32%,#ffdf9a 50%,#d3a45266 68%);background-size:400% 100%;animation:thread-credit 10s ease-in-out infinite}
- .history-stops button:nth-child(3)::before{animation-delay:.4s}
- .history-stops button:nth-child(4)::before{animation-delay:.8s}
- .history-stops button:nth-child(5)::before{animation-delay:1.2s}
- @keyframes thread-credit{0%{background-position:100% 0}18%,100%{background-position:0 0}}
- .fabric[data-motion=paused] .history-stops button::before{animation-play-state:paused}
- #history-note{animation:silkEnter .32s ease both}
-}
-@media(max-width:1040px){.history-stops button{width:37px}.history-stops button+button::before{width:12px;left:-6px}}
-@media(max-width:900px){
- .silk-history{bottom:16px;left:4vw;right:auto}
- .silk-history:not(:has(#history-note:not([hidden]))) .history-stops{display:none}
- .silk-history .history-name::after{content:"  +"}
- .silk-history .history-name[aria-expanded=true]::after{content:"  −"}
- .silk-history .history-stops{position:absolute;bottom:100%;left:0}
- #history-note{bottom:calc(100% + 44px);left:0;right:auto;text-align:left}
- .silk-history:has(#history-note:not([hidden]))::before{inset:-350px -90vw -45px -10vw;background:linear-gradient(transparent,#0b1836f5 24%,#0b1836fa)}
-}
-.ai-rail.history-overlap,body:has(.silk-history #history-note:not([hidden])) .ai-rail{visibility:hidden;pointer-events:none}
-.silk-history .history-line{position:relative;z-index:1}
-
 /* Phone composition. Keep the upper field available for direct manipulation. */
 @media(max-width:700px),(max-height:500px) and (max-width:960px){
  body.fabric-material-study:not(.exploring-system) .fabric:not(.x){
@@ -169,7 +128,7 @@ body.fabric-material-study.exploring-system #woven-method.is-index{padding-botto
    padding:0 0 calc(var(--foot) + 7.8svh);text-align:center;pointer-events:none
  }
  body.fabric-material-study .fabric .copy::before,body .fabric .copy :is(.standfirst,.mobile-note,a[href="#woven-method"]),
- body .fabric .silk-history,body .fabric .lumen-invite,body .ai-rail{display:none!important}
+ body .fabric .lumen-invite,body .ai-rail{display:none!important}
  body.fabric-material-study .fabric .copy h1.fabric-title{margin:0 auto 1.1svh}
  .fabric .fabric-title .title-fabric{font-size:min(26vw,11.6svh)}
  .fabric .fabric-title .title-the{font-size:min(7vw,3.1svh)}

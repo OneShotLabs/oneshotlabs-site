@@ -24,7 +24,9 @@ function mount(T,OrbitControls){
   const ultra=!lightTier && renderer.capabilities.maxTextureSize>=4096 && innerWidth*innerHeight*(devicePixelRatio||1)**2>3.2e6;
   const tier={light:lightTier,mesh:lightTier?1:1.5,budget:lightTier?1.7e6:ultra?3840*2160:3.2e6,maxRatio:lightTier?1.5:2,samples:lightTier?2:ultra?0:4,stars:lightTier?620:1500,cube:lightTier?160:512};
   let resolutionScale=1,governorWindows=0,slow=0,fast=0,cooldown=0;
-  function pixelRatio(w,h){return Math.max(.25,Math.min(devicePixelRatio||1,tier.maxRatio,Math.sqrt(tier.budget/Math.max(1,w*h)))*resolutionScale);}
+  // A still view is drawn at the screen's own sharpness: nothing is moving, so time is free.
+  let fine=false;
+  function pixelRatio(w,h){if(fine)return Math.max(.25,Math.min(devicePixelRatio||1,3,Math.sqrt((tier.light?2.4e6:3840*2160)/Math.max(1,w*h))));return Math.max(.25,Math.min(devicePixelRatio||1,tier.maxRatio,Math.sqrt(tier.budget/Math.max(1,w*h)))*resolutionScale);}
   renderer.setClearColor(clearColor);renderer.setPixelRatio(1);
   // The installation renders scene-linear into a half-float target; AgX is
   // applied once, in the final composite. The sky is display-referred navy
@@ -97,6 +99,12 @@ function mount(T,OrbitControls){
     const distance=Math.min(r,rearR),weight=Math.min(1,distance/.9);
     freedom[n]=pins.has(n)?0:weight*weight*(3-2*weight);
   }
+  // Ease the hardest authored creases. At a distance the drape is unchanged; up
+  // close, folds turn over softly instead of showing the triangles beneath them.
+  for(let pass=0,b=new Float32Array(N*3);pass<Math.round(3*tier.mesh*tier.mesh/2.25);pass++){b.set(positions);
+    for(let y=0;y<=NY;y++)for(let x=0;x<=NX;x++){const n=index(x,y),w=.7*freedom[n];if(!w)continue;
+      const l=x&&x<NX?[n-1,n+1]:[],q=y&&y<NY?[n-NX-1,n+NX+1]:[],near=[...(y===0||y===NY||x&&x<NX?l:[]),...(x===0||x===NX||y&&y<NY?q:[])];if(!near.length)continue;
+      for(let c=0;c<3;c++){let m=0;for(const k of near)m+=b[k*3+c];positions[n*3+c]+=w*(m/near.length-b[n*3+c]);}}}
   rest.set(positions);
   const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.BufferAttribute(positions,3).setUsage(T.DynamicDrawUsage));geometry.setAttribute('uv',new T.BufferAttribute(uv,2));
   geometry.setAttribute('thickness',new T.BufferAttribute(thickness,1));
@@ -146,7 +154,23 @@ function mount(T,OrbitControls){
       cavity[n*2]=up/Math.max(1,count);cavity[n*2+1]=down/Math.max(1,count);
     }
   }
-  geometry.setAttribute('aCavity',new T.BufferAttribute(cavity,2));geometry.setAttribute('aFree',new T.BufferAttribute(freedom,1));
+  geometry.setAttribute('aCavity',new T.BufferAttribute(cavity,2));
+  // The opening's gold strand: one line across the silk, up over the far peak,
+  // through the valley and over the main peak. Every other thread arrives in
+  // order of its distance from this one.
+  const leadPath=(()=>{
+    const curve=new T.CatmullRomCurve3([[1,.34],[.90,.22],[.765625,.15],[.655,.37],[.5,.675],[.32,.655],[.14,.62],[0,.60]].map(([u,v])=>new T.Vector3(u,v,0)),false,'centripetal');
+    return Array.from({length:241},(_,i)=>curve.getPoint(i/240));
+  })();
+  // Where the line meets each gold fitting (0–1 along it). Light starts there.
+  const sources=[[.765625,.15],[.5,.675]].map(([u,v])=>{let best=0,near=9;leadPath.forEach((q,i)=>{const d=Math.hypot(q.x-u,q.y-v);if(d<near){near=d;best=i;}});return best/240;});
+  const landing=new Float32Array(N);
+  for(let n=0;n<N;n++){
+    let best=Infinity,at=0;
+    for(let i=0;i<=240;i+=6){const q=leadPath[i],d=Math.hypot((uv[n*2]-q.x)*7.2,(uv[n*2+1]-q.y)*3.3);if(d<best){best=d;at=i/240;}}
+    landing[n]=.34*Math.min(1,Math.min(...sources.map(q=>Math.abs(at-q)))/.36)+.66*Math.min(1,best/2.3);
+  }
+  geometry.setAttribute('aLanding',new T.BufferAttribute(landing,1));
   // A distance cubemap measures which folds obstruct the INTERNAL light.
   // It is refreshed at 12.5 Hz; the slow fabric needs no six-pass render on
   // every display frame. Half float avoids quantized shadow bands.
@@ -158,16 +182,16 @@ function mount(T,OrbitControls){
     vertexShader:`varying vec3 world;void main(){vec4 p=modelMatrix*vec4(position,1.);world=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
     fragmentShader:`uniform vec3 uOrigin;varying vec3 world;void main(){gl_FragColor=vec4(vec3(length(world-uOrigin)/20.),1.);}`});
   const material=new T.ShaderMaterial({side:T.DoubleSide,transparent:true,forceSinglePass:true,depthWrite:true,uniforms:{uTime:{value:0},uNodes:{value:nodeUniforms},uLightDepth:{value:lightTarget.texture},uLightOrigin:{value:lightOrigin},uDepthBias:{value:floatLight?.04:.12}},
-    vertexShader:`attribute float thickness;attribute vec3 restPosition;attribute vec2 aCavity;attribute float aFree;varying float vThickness;varying vec2 vUv;varying vec3 vWorld;varying vec3 vNormal;varying vec3 vRest;varying vec2 vCavity;varying float vFree;
-      void main(){vThickness=thickness;vCavity=aCavity;vFree=aFree;vUv=uv;vRest=restPosition;vec4 w=modelMatrix*vec4(position,1.);vWorld=w.xyz;vNormal=normalize((vec4(normalMatrix*normal,0.)*viewMatrix).xyz);gl_Position=projectionMatrix*viewMatrix*w;}`,
+    vertexShader:`attribute float thickness;attribute vec3 restPosition;attribute vec2 aCavity;attribute float aLanding;varying float vThickness;varying vec2 vUv;varying vec3 vWorld;varying vec3 vNormal;varying vec3 vRest;varying vec2 vCavity;varying float vLanding;
+      void main(){vThickness=thickness;vCavity=aCavity;vLanding=aLanding;vUv=uv;vRest=restPosition;vec4 w=modelMatrix*vec4(position,1.);vWorld=w.xyz;vNormal=normalize((vec4(normalMatrix*normal,0.)*viewMatrix).xyz);gl_Position=projectionMatrix*viewMatrix*w;}`,
     fragmentShader:`precision highp float;
       uniform float uTime;uniform float uNodeStyle;uniform float uNodeMaxPx;uniform float uViewportHeight;uniform float uProjectionY;uniform vec4 uNodes[20];
       uniform samplerCube uLightDepth;uniform vec3 uLightOrigin;uniform float uDepthBias;
       uniform vec4 uNodeClip[20];uniform mat4 uViewProjection;uniform vec2 uViewportSize;
-      varying float vThickness;varying vec2 vUv;varying vec3 vWorld;varying vec3 vNormal;varying vec3 vRest;varying vec2 vCavity;varying float vFree;
+      varying float vThickness;varying vec2 vUv;varying vec3 vWorld;varying vec3 vNormal;varying vec3 vRest;varying vec2 vCavity;varying float vLanding;
       float foldBias=.04;
       uniform vec4 uHover;uniform vec4 uRipples[4];uniform float uRippleSpeed;uniform float uTouch;uniform float uReveal;uniform float uArrive;
-      uniform vec3 uBeamPos;uniform vec3 uBeamDir;uniform vec3 uBeamColor;uniform float uBeamStrength;uniform vec3 uLightTint;
+      uniform vec3 uBeamPos;uniform vec3 uBeamDir;uniform vec3 uBeamColor;uniform float uBeamStrength;uniform vec3 uLightTint;uniform vec3 uBehind;uniform float uClose;
       float caustic(vec2 p,float t){
         // Light through moving water: a few folded sine fields sharpen into bright filaments.
         vec2 i=p;float c=0.;
@@ -312,7 +336,7 @@ function mount(T,OrbitControls){
         float fibre=fibres(vUv);
         // Footprint-based detail: threads resolve on approach and disappear
         // smoothly before becoming subpixel noise, including grazing views.
-        vec2 warp=vUv*vec2(2400.,1680.)+vec2(sin(vUv.y*87.)*.45,sin(vUv.x*110.)*.3);
+        vec2 warp=vUv*vec2(21100.,9650.)+vec2(sin(vUv.y*87.)*.45,sin(vUv.x*110.)*.3);
         vec2 footprint=fwidth(warp);
         vec2 resolved=exp(-.67*footprint*footprint);
         float yarn=.85+.15*sin(vUv.y*193.+sin(vUv.x*37.));
@@ -523,23 +547,53 @@ function mount(T,OrbitControls){
         opacity=mix(opacity,.99,max(smoothstep(.08,.65,nodeCoverage),smoothstep(.4,2.,pathPeak)));
         // Arrival: the silk condenses out of the navy as its light warms.
         // The hour's light colours the silk, as white fabric takes on its light.
-        // Arrival: the weave lays in where the stars land, suspension points
-        // first and hem last, and the silk fills behind it. Return visits
-        // and reduced motion use the single global reveal instead.
+        // Arrival: fine threads spread outward from the gold strand as open
+        // mesh, and the silk fills in behind them. Return visits and reduced
+        // motion use the single global reveal instead.
         float reveal=uReveal,lattice=0.;
         if(uArrive>=0.){
-          float land=.64+.12*vFree+.07*vUv.y;
-          reveal=max(smoothstep(land+.005,land+.085,uArrive),smoothstep(.93,1.,uArrive));
-          // Yarn, not a grid: each thread wanders a little and carries its own weight of light.
-          vec2 grid=vUv*vec2(128.,80.)+vec2(vnoise(vUv*vec2(7.,58.))-.5,vnoise(vUv*vec2(64.,6.)+9.)-.5)*1.1,cell=abs(fract(grid)-.5),cellWidth=fwidth(grid);
-          vec2 weight=vec2(hash21(vec2(floor(grid.x+.5),3.)),hash21(vec2(7.,floor(grid.y+.5))));
-          float lines=max((1.-smoothstep(0.,cellWidth.x*1.5+.015,.5-cell.x))*(.25+.95*weight.x*weight.x),(1.-smoothstep(0.,cellWidth.y*1.5+.015,.5-cell.y))*(.25+.95*weight.y*weight.y));
-          lattice=lines*smoothstep(land-.02,land+.015,uArrive)*(1.-smoothstep(land+.03,land+.10,uArrive));
-          color+=vec3(1.,.86,.60)*lattice*.7;
+          vec2 grid=vUv*vec2(420.,192.)+vec2(vnoise(vUv*vec2(9.,70.))-.5,vnoise(vUv*vec2(80.,7.)+9.)-.5)*.16;
+          vec2 threadId=floor(grid+.5),cell=abs(grid-threadId),cellWidth=max(fwidth(grid),vec2(.0001));
+          vec2 weight=vec2(hash21(vec2(threadId.x,3.)),hash21(vec2(7.,threadId.y)));
+          // Each thread keeps its own moment, so the edge of the mesh is never a line.
+          vec2 lands=.235+.300*vLanding+(weight-.5)*.10;
+          vec2 drawn=smoothstep(lands,lands+.07,vec2(uArrive));
+          // Hair-fine: a thread keeps its true width and gives up brightness, not
+          // sharpness, once it is thinner than a pixel. Dense folds become haze.
+          vec2 body=vec2(.09)+cellWidth*.55,hair=(1.-smoothstep(body*.35,body+cellWidth*.45,cell))*min(vec2(1.),.30/(cellWidth+.12))*(.22+.60*weight);
+          vec2 fresh=exp(-max(vec2(uArrive)-lands,0.)*22.)*drawn;
+          float fill=.47+.27*vLanding;
+          reveal=max(smoothstep(fill,fill+.17,uArrive),smoothstep(.88,.97,uArrive));
+          vec2 strands=hair*drawn;
+          lattice=(1.-(1.-strands.x)*(1.-strands.y))*(1.-smoothstep(fill+.07,fill+.22,uArrive));
+          float warm=max(hair.x*fresh.x,hair.y*fresh.y);
+          vec3 pearl=mix(vec3(.60,.72,1.),vec3(1.,.97,.90),.35+.65*illumination);
+          color=mix(color,pearl*(.34+.80*pow(1.-facing,2.)+sheen*.55+.5*illumination)+vec3(1.,.50,.10)*warm*1.8,clamp(lattice*(1.-reveal)*1.6,0.,1.));
         }
+        // Close to, the silk resolves into a very fine, slightly open weave. It is
+        // quiet on purpose: wide gaps read as netting. It closes again before a
+        // thread is one pixel wide.
+        vec2 soft=min(footprint*.16,vec2(.3)),strandCover=smoothstep(vec2(.52)-soft,vec2(.95),.5+.5*cos(warp));
+        float meshCover=1.-(1.-strandCover.x)*(1.-strandCover.y),meshNear=smoothstep(.50,.94,min(resolved.x,resolved.y));
+        opacity*=1.-.30*meshNear*(1.-meshCover);
+        color*=1.+meshNear*(meshCover*.16-.10);
+        // Light from behind. It passes most easily through single, open layers and
+        // is held back by folds, so the night's blue shows where the silk is thinnest.
+        float open=exp(-density*1.35)*mix(1.,.42,smoothstep(.0,.55,1.-ao));
+        // Broad, slow pools of it, so the blue comes through some folds and not others.
+        float pool=vnoise(vUv*vec2(7.,2.2)+vec2(uTime*.018,-uTime*.011))*.65+vnoise(vUv*vec2(15.,4.)-uTime*.02)*.35;
+        open*=.35+1.75*smoothstep(.30,.78,pool);color*=mix(1.,.62,smoothstep(.30,.80,pool));
+        // Close to, the eye adapts: the sheet darkens, its ridges and its blue remain.
+        color*=mix(vec3(1.),vec3(.42,.52,.74)*(.62+.75*smoothstep(.15,1.6,dot(color,vec3(.33)))),uClose);
+        {float peak=max(color.r,max(color.g,color.b));color*=mix(1.,1./(1.+.55*peak),uClose);}color+=uBehind*(2.1+.7*uClose)*open*(.42+.66*pow(1.-facing,1.4))*(.72+.28*smoothstep(-1.4,1.2,vWorld.y))*(1.+.5*meshNear*(meshCover-.5));
+        // The film's light: shadows settle toward navy, highlights stay pearl.
+        float tone=dot(color,vec3(.2126,.7152,.0722));
+        color*=mix(vec3(.60,.72,1.),vec3(1.05,1.04,1.01),smoothstep(.10,.72,tone));
+        // Deeper folds and clearer light, so the silk has body as well as glow.
+        color*=mix(.50,1.14,smoothstep(.10,.66,tone));
         color*=uLightTint;
-        color*=mix(.55,1.,reveal);
-        gl_FragColor=vec4(color,max(opacity*reveal,lattice*.24));
+        color*=mix(.70,1.,max(reveal,lattice));
+        gl_FragColor=vec4(color,max(opacity*reveal,min(lattice*.72,.8)));
         // Silk that has not arrived must not write depth over the stars behind it.
         if(gl_FragColor.a<.004)discard;
         #include <tonemapping_fragment>
@@ -578,7 +632,7 @@ function mount(T,OrbitControls){
   for(let i=0;i<lightKeys.length-1;i++){const [h0,a]=lightKeys[i],[h1,b]=lightKeys[i+1];if(hour>=h0&&hour<=h1){const t=h1>h0?(hour-h0)/(h1-h0):0,e=t*t*(3-2*t);
     lightTint.fromArray(lightLooks[a].tint).lerp(new T.Vector3().fromArray(lightLooks[b].tint),e);beamColor.fromArray(lightLooks[a].beam).lerp(new T.Vector3().fromArray(lightLooks[b].beam),e);
     section.dataset.lumenLight=e<.5?a:b;break;}}
-  material.uniforms.uLightTint={value:lightTint};material.uniforms.uBeamColor={value:beamColor};
+  material.uniforms.uClose={value:0};material.uniforms.uBehind={value:new T.Vector3(.050,.125,.36)};material.uniforms.uLightTint={value:lightTint};material.uniforms.uBeamColor={value:beamColor};
   material.uniforms.uBeamPos={value:new T.Vector3(4,6,4)};material.uniforms.uBeamDir={value:new T.Vector3(0,-1,0)};material.uniforms.uBeamStrength={value:0};
   const cloth=new T.Mesh(geometry,material);cloth.frustumCulled=false;rig.add(cloth);
   cloth.layers.enable(1);lightCamera.layers.set(1);for(const c of lightCamera.children)c.layers.set(1);
@@ -719,6 +773,32 @@ function mount(T,OrbitControls){
     if(remaining<=0){pressure.fill(0);velocity.fill(0);carry=0;}
   }
 
+  // ── Learned motion ────────────────────────────────────────────────────
+  // A full cloth simulation (fabric, gravity, wind, stretch) was run offline.
+  // Its movement is distilled into a few shapes and their recorded rhythms.
+  // The page recombines real recorded motion, never the same way twice.
+  let learned=null,learnedLevel=0,gustLevel=0,gustUntil=0;
+  const gustLoop={at:0};
+  fetch('assets/fabric/motion.bin?v=1').then(res=>res.ok?res.arrayBuffer():Promise.reject(Error('motion'))).then(raw=>{
+    const head=new Uint32Array(raw,0,6),[K,GX,GY,CALM,GUST]=head,scale=new Float32Array(raw,24,K),data=new Int16Array(raw,24+K*4),W=GX+1,count=W*(GY+1)*3;
+    const shapes=new Float32Array(K*N*3);
+    for(let k=0;k<K;k++)for(let n=0;n<N;n++){const x=Math.min(GX-1e-4,uv[n*2]*GX),y=Math.min(GY-1e-4,uv[n*2+1]*GY),c=Math.floor(x),w=Math.floor(y),a=x-c,b=y-w,q=k*count+(w*W+c)*3;
+      for(let e=0;e<3;e++)shapes[(k*N+n)*3+e]=((data[q+e]*(1-a)+data[q+3+e]*a)*(1-b)+(data[q+W*3+e]*(1-a)+data[q+W*3+3+e]*a)*b)/32767*scale[k]*freedom[n];}
+    const rhythm=data.subarray(K*count);
+    learned={K,CALM,GUST,shapes,rhythm,mix:new Float32Array(K),clock:0,voices:[{at:20,from:0,age:7},{at:CALM*.6,from:0,age:0}]};wake();
+  }).catch(()=>{});
+  function readRhythm(at,first,length,weight){const L=learned,f=Math.min(length-1.001,Math.max(0,at)),i=Math.floor(f),t=f-i,q=(first+i)*L.K;for(let k=0;k<L.K;k++)L.mix[k]+=weight*(L.rhythm[q+k]*(1-t)+L.rhythm[q+L.K+k]*t)/8192;}
+  function advanceLearned(dt){
+    const L=learned;learnedLevel+=(1-learnedLevel)*(1-Math.exp(-dt*.5));L.mix.fill(0);
+    // Two recordings overlap. As one fades, it jumps to a new moment, unseen.
+    const LONG=14,rate=24*.62*liveSpeed/1.55;let sum=0;
+    for(const voice of L.voices){voice.age+=dt*liveSpeed/1.55;if(voice.age>=LONG){voice.age-=LONG;const half=L.CALM/2,room=Math.max(1,half-LONG*24*.62-4);voice.at=(Math.random()<.5?0:half)+Math.random()*room;}
+      voice.at+=dt*rate;voice.w=Math.sin(Math.PI*voice.age/LONG)**2;sum+=voice.w;}
+    window.oslSilkMotion=T.MathUtils.clamp(.16*liveStrength*liveSpeed/1.55+.10*Math.sin(time*.31)+.75*gustLevel+touch.strength*.12,0,1);
+    gustLevel+=((performance.now()<gustUntil?1:0)-gustLevel)*(1-Math.exp(-dt*.8));
+    for(const voice of L.voices)readRhythm(voice.at,0,L.CALM,voice.w/Math.max(.001,sum)*(1-gustLevel));
+    if(gustLevel>.002){gustLoop.at+=dt*24*.8;if(gustLoop.at>L.GUST-2)gustLoop.at=0;readRhythm(gustLoop.at,L.CALM,L.GUST,gustLevel);}
+  }
   function step(dt){
     solvePressure(dt);
     // Begin in an established breeze; rendered time prevents return-to-tab jumps.
@@ -736,14 +816,40 @@ function mount(T,OrbitControls){
     // Layered wind. A slow envelope of gusts and lulls, one broad front that
     // crosses the cloth and passes, and a light flutter along the free hems.
     // All of it scales the authored breeze; none of it accumulates.
+    if(learned)advanceLearned(dt);
+    const L=learned,shape=L?learnedLevel*Math.min(1.25,liveStrength/1.3):0,quiet=1-.72*learnedLevel*(L?1:0);
     const envelope=.92+.20*Math.sin(time*.071+1.3)+.12*Math.sin(time*.113+4.1)*Math.sin(time*.029+.4),front=((time*.052)%2.4)-.5;
-    for(let n=0;n<N;n++){
-      const k=n*3,u=uv[n*2],v=uv[n*2+1],weight=freedom[n];
+    moveCloth(lift,swells,response,envelope,front,1.728*liveStrength*quiet);
+    if(shape)addShapes(shape);
+  }
+  // The same area-weighted normals three.js computes, written for this one mesh.
+  function clothNormals(){
+    const attribute=geometry.attributes.normal,M=attribute.array,P=positions,I=baseIndex;M.fill(0);
+    for(let i=0;i<I.length;i+=3){
+      const a=I[i]*3,b=I[i+1]*3,c=I[i+2]*3,bx=P[b],by=P[b+1],bz=P[b+2],cx=P[c]-bx,cy=P[c+1]-by,cz=P[c+2]-bz,ax=P[a]-bx,ay=P[a+1]-by,az=P[a+2]-bz;
+      const x=cy*az-cz*ay,y=cz*ax-cx*az,z=cx*ay-cy*ax;
+      M[a]+=x;M[a+1]+=y;M[a+2]+=z;M[b]+=x;M[b+1]+=y;M[b+2]+=z;M[c]+=x;M[c+1]+=y;M[c+2]+=z;
+    }
+    for(let i=0;i<M.length;i+=3){const x=M[i],y=M[i+1],z=M[i+2],l=1/(Math.sqrt(x*x+y*y+z*z)||1);M[i]=x*l;M[i+1]=y*l;M[i+2]=z*l;}
+    attribute.needsUpdate=true;
+  }
+  // Every wave here is sin(time*rate+place). Its place on the cloth never
+  // changes, so the sine and cosine of each place are worked out once and
+  // turned with the clock: the same motion, without trigonometry per thread.
+  const WAVES=[[.23,(u,v)=>v*2.2-u*3.8],[.17,(u,v)=>u*5.1-v*3.4],[.33,(u,v)=>v*4.2-u*8],[.41,(u,v)=>u*10.2-v*5.3+1.1],[1.7,(u,v)=>v*13-u*29],[2.3,(u,v)=>u*19-v*37+2]];
+  const place=new Float32Array(N*12);
+  for(let n=0;n<N;n++)WAVES.forEach(([,phase],w)=>{const a=phase(uv[n*2],uv[n*2+1]);place[n*12+w*2]=Math.sin(a);place[n*12+w*2+1]=Math.cos(a);});
+  function moveCloth(lift,swells,response,envelope,front,drive){
+    const P=place,out=positions,R=rest,touched=lift||swells.length>0,liveliness=liveStrength;
+    const s0=Math.sin(time*.23),c0=Math.cos(time*.23),s1=Math.sin(time*.17),c1=Math.cos(time*.17),s2=Math.sin(time*.33),c2=Math.cos(time*.33),
+      s3=Math.sin(time*.41),c3=Math.cos(time*.41),s4=Math.sin(time*1.7),c4=Math.cos(time*1.7),s5=Math.sin(time*2.3),c5=Math.cos(time*2.3);
+    for(let n=0,k=0,p=0;n<N;n++,k+=3,p+=12){
+      const u=uv[n*2],v=uv[n*2+1],weight=freedom[n];
       let rise=0;
-      if(weight>0&&(lift||swells.length)){
-        if(lift){const dx=rest[k]-touch.x,dy=rest[k+1]-touch.y,dz=rest[k+2]-touch.z;rise+=lift*Math.exp(-(dx*dx+dy*dy+dz*dz)/.42);}
+      if(touched&&weight>0){
+        if(lift){const dx=R[k]-touch.x,dy=R[k+1]-touch.y,dz=R[k+2]-touch.z;rise+=lift*Math.exp(-(dx*dx+dy*dy+dz*dz)/.42);}
         for(const r of swells){
-          const front=Math.hypot(rest[k]-r.x,rest[k+1]-r.y,rest[k+2]-r.z)-RIPPLE_SPEED*r.age;
+          const dx=R[k]-r.x,dy=R[k+1]-r.y,dz=R[k+2]-r.z,front=Math.sqrt(dx*dx+dy*dy+dz*dz)-RIPPLE_SPEED*r.age;
           const envelope=T.MathUtils.smoothstep(r.age,0,.35)*Math.exp(-r.age/2.2);
           // A soft crest with a shallow trailing trough reads as air
           // passing beneath silk, not as a rubber-sheet oscillation.
@@ -752,20 +858,29 @@ function mount(T,OrbitControls){
         rise*=weight;
       }
       rise+=pressure[n]*weight;
-      const swell=Math.sin(time*.23-u*3.8+v*2.2),undertow=Math.sin(time*.17+u*5.1-v*3.4);
+      const swell=s0*P[p+1]+c0*P[p],undertow=s1*P[p+3]+c1*P[p+2];
       // A quiet counter-wave keeps the hem alive as the broad canopy turns.
-      const ripple=.75*Math.sin(time*.33-u*8.0+v*4.2)+.25*Math.sin(time*.41+u*10.2-v*5.3+1.1),hem=.55+.45*v*v;
+      const ripple=.75*(s2*P[p+5]+c2*P[p+4])+.25*(s3*P[p+7]+c3*P[p+6]),hem=.55+.45*v*v;
       // 20% above the previous approved breeze (1.44 × 1.20).
       // Depth-led airflow lifts the folds; restrained lateral travel preserves
       // the silhouette. Keep the slow timing and exact anchor falloff unchanged.
-      const gust=envelope+.22*Math.exp(-Math.pow((u*.9+v*.3-front)/.26,2));
-      const breeze=weight*1.728*liveStrength*gust;
-      const flutter=hemWeight[n]*weight*liveStrength*gust*(.010*Math.sin(time*1.7-u*29+v*13)+.006*Math.sin(time*2.3+u*19-v*37+2));
+      const x=(u*.9+v*.3-front)/.26,xx=x*x,gust=xx<18?envelope+.22*Math.exp(-xx):envelope;
+      const breeze=weight*drive*gust;
+      const flutter=hemWeight[n]*weight*liveliness*gust*(.010*(s4*P[p+9]+c4*P[p+8])+.006*(s5*P[p+11]+c5*P[p+10]));
       // Touch travels along the breeze's own depth-led airflow. Following
       // surface normals would push the rolled, overlapping lip against itself.
-      positions[k]=rest[k]+breeze*(.024*swell+.012*undertow)+.18*rise;
-      positions[k+1]=rest[k+1]+breeze*hem*(.075*swell+.025*ripple)+.58*hem*rise+.8*flutter;
-      positions[k+2]=rest[k+2]+breeze*(.13*swell+.055*undertow+.018*ripple)+rise+flutter;
+      out[k]=R[k]+breeze*(.024*swell+.012*undertow)+.18*rise;
+      out[k+1]=R[k+1]+breeze*hem*(.075*swell+.025*ripple)+.58*hem*rise+.8*flutter;
+      out[k+2]=R[k+2]+breeze*(.13*swell+.055*undertow+.018*ripple)+rise+flutter;
+    }
+  }
+  // Four recorded shapes at a time, so the cloth is walked five times, not twenty.
+  function addShapes(shape){
+    const {K,mix,shapes}=learned,size=N*3,out=positions;
+    for(let k=0;k<K;k+=4){
+      const a=mix[k]*shape,b=k+1<K?mix[k+1]*shape:0,c=k+2<K?mix[k+2]*shape:0,d=k+3<K?mix[k+3]*shape:0;
+      const A=shapes.subarray(k*size,(k+1)*size),B=k+1<K?shapes.subarray((k+1)*size,(k+2)*size):A,C=k+2<K?shapes.subarray((k+2)*size,(k+3)*size):A,D=k+3<K?shapes.subarray((k+3)*size,(k+4)*size):A;
+      for(let i=0;i<size;i++)out[i]+=a*A[i]+b*B[i]+c*C[i]+d*D[i];
     }
   }
   const hemWeight=new Float32Array(N);for(let n=0;n<N;n++){const u=uv[n*2],v=uv[n*2+1],e=Math.min(1,Math.min(u,1-u,v,1-v)/.16);hemWeight[n]=1-e*e*(3-2*e);}
@@ -806,7 +921,7 @@ function mount(T,OrbitControls){
   function updateTouch(dt){
     // A passing hand pushes a weak front just ahead of the cursor. Raycast
     // once per display frame, including the small gap before the cloth edge.
-    if(hoverEvent&&!hoverEvent.clear&&!reduced.matches&&!paused&&!shot&&!galaxy){
+    if(hoverEvent&&!hoverEvent.clear&&!reduced.matches&&!paused&&!galaxy&&!dive){
       const now=performance.now(),p=hoverEvent;
       if(airLast&&now>airNext&&now-airLast.t<115){
         const dx=p.x-airLast.x,dy=p.y-airLast.y,len=Math.hypot(dx,dy);
@@ -819,6 +934,7 @@ function mount(T,OrbitControls){
       }
       airLast={x:p.x,y:p.y,t:now};
     }
+    if(dive&&dive.q>.12)hoverEvent={clear:true};
     if(hoverEvent){touch.target=hoverEvent.clear?null:surfaceAt(hoverEvent.x,hoverEvent.y);if(touch.target&&touch.strength<.02)Object.assign(touch,{x:touch.target.x,y:touch.target.y,z:touch.target.z});hoverEvent=null;}
     const want=touch.target&&motionSettings.touch?1:0;
     // The lantern follows with a slight, graceful lag; it fades more slowly than it appears.
@@ -834,7 +950,7 @@ function mount(T,OrbitControls){
   // Present the reverse three-quarter view on first load: two distinct peaks,
   // a deep central valley, and the broad right-hand fall approved in review.
   const direction=new T.Vector3(-.39,.13,-.91).normalize();
-  let portraitLift=0,frameLeft=0;
+  let portraitLift=0,frameLeft=0,panelLift=0;
   function mobileFrame(fraction){
     camera.setViewOffset(width,height,frameLeft*fraction,portraitLift*fraction,width,height);
   }
@@ -846,7 +962,7 @@ function mount(T,OrbitControls){
     const exploring=document.body.classList.contains('exploring-system');
     width=section.clientWidth;height=exploring?canvas.clientHeight||section.clientHeight:section.clientHeight;if(!width||!height)return;
     // The toolbar row above the panel is kept clear of the hem as well.
-    const panel=exploring?Math.max(0,Math.min(height*.7,height-section.clientHeight)):0,lift=panel?panel+56:0,clear=height-lift;
+    const panel=exploring?Math.max(0,Math.min(height*.7,height-section.clientHeight)):0,lift=panel?panel+56:0,clear=height-lift;panelLift=lift;
     section.parentElement?.style.setProperty('--panel-height',panel+'px');
     renderer.setPixelRatio(pixelRatio(width,height));renderer.setSize(width,height,false);resizeTargets();camera.aspect=width/height;if(lift)camera.setViewOffset(width,height,0,lift/2,width,height);else camera.clearViewOffset();camera.updateProjectionMatrix();
     const portrait=!exploring&&width<=700&&height>width;
@@ -880,90 +996,318 @@ function mount(T,OrbitControls){
   // cleanly again. With the system open the visitor keeps full control.
   const restPoses=[direction.clone(),new T.Vector3(-.66,.15,-.74).normalize(),new T.Vector3(-.12,.19,-.97).normalize()];
   const breath={theta:0,phi:0,level:0},idleView=new T.Spherical(),idleOffset=new T.Vector3();let poseEase=null,viewMoved=false;
-  const playSilk=document.createElement('button'),transport=document.createElement('div');
-  playSilk.type='button';playSilk.className='silk-play';playSilk.textContent='Silk in motion';
+  const playSilk=document.createElement('button');
+  playSilk.type='button';playSilk.className='silk-play';playSilk.textContent='In Motion';
   section.querySelector('.copy a').before(playSilk);
-  transport.className='silk-console';transport.hidden=true;
-  transport.innerHTML='<span>Silk in motion</span><progress aria-label="Camera sequence" max="24" value="0"></progress><button class="silk-exit" type="button">Exit</button>';
-  section.append(transport);
-  const meter=transport.querySelector('progress'),exitShot=transport.querySelector('button');
-  let shot=null;
-  function finishShot(restore=true){
-    if(!shot)return;
-    const previous=shot;
-    if(portraitLift)mobileFrame(1);
-    controls.minDistance=homeDistance*.5;
-    shot=null;transport.hidden=true;document.body.classList.remove('silk-shot');
-    if(restore){
-      controls.target.copy(previous.target);
-      camera.position.copy(previous.position);
-      controls.update();
-    }else{
-      // Preserve the interrupted lens position and blend the target back on idle.
-      viewMoved=true;
-    }
-    if(document.activeElement===exitShot)playSilk.focus({preventScroll:true});
-    idleSince=performance.now();wake();
-  }
-  function startShot(){
-    if(galaxy||shot)return;
-    window.scrollTo({top:0,behavior:'instant'});
-    if(paused){paused=false;label();}
-    arrival=null;poseEase=null;viewMoved=false;
-    const offset=camera.position.clone().sub(controls.target);
-    shot={t:0,position:camera.position.clone(),target:controls.target.clone(),
-      start:new T.Spherical().setFromVector3(offset)};
-    transport.hidden=false;document.body.classList.add('silk-shot');
-    exitShot.focus({preventScroll:true});
-    material.uniforms.uSignalTime.value=0;wake();
-  }
-  // A single move, composed relative to the lens at the moment of entry.
-  // A gentle push to the gather, a raking pass over the hem, then a wide reveal.
-  const lens=new T.Spherical(),track=new T.Vector3();
-  function advanceShot(dt){
-    if(paused)return;
-    const t=shot.t=Math.min(24,shot.t+dt),base=shot.start;
-    const ease=(a,b)=>T.MathUtils.smootherstep(t,a,b);
-    const push=ease(0,9)-ease(15,24),sweep=ease(2,15)-ease(15,24);
-    if(portraitLift)mobileFrame(1-ease(0,4)+ease(20,24));
-    lens.set(T.MathUtils.lerp(base.radius,homeDistance*(portraitLift>0?.646:.515),push),
-      T.MathUtils.clamp(base.phi-.19*push+.29*sweep,.26,Math.PI-.26),
-      base.theta-.34*push+.69*sweep);
-    track.set(-.44*push+.92*sweep,.46*push-.77*sweep,0);
-    if(portraitLift>0)track.x*=.38;
-    controls.target.copy(shot.target).add(track);
-    camera.position.copy(controls.target).add(idleOffset.setFromSpherical(lens));
-    // Macro dolly targets a moving point on the actual surface, even after an orbit.
-    const macro=ease(5,10.8)-ease(13.5,18.9);
-    if(macro>0){
-      const u=.42+.14*ease(7,16),v=.64;
-      const x=u*NX,y=v*NY,i=Math.floor(x),j=Math.floor(y);
-      track.set(0,0,0);
-      for(let a=0;a<=1;a++)for(let b=0;b<=1;b++){
-        const weight=(a?x-i:1-x+i)*(b?y-j:1-y+j);
-        track.addScaledVector(restSample.fromArray(positions,index(i+a,j+b)*3),weight);
-      }
-      rig.localToWorld(track);
-      controls.target.lerp(track,macro);
-      controls.minDistance=homeDistance*(.5-.46*macro);
-      lens.radius=T.MathUtils.lerp(lens.radius,portraitLift?.99:.78,macro);
-      camera.position.copy(controls.target).add(idleOffset.setFromSpherical(lens));
-    }
-    meter.value=t;
-    if(t>=24)finishShot();
-  }
-  playSilk.onclick=startShot;exitShot.onclick=()=>finishShot();
-  controls.addEventListener('start',()=>finishShot(false));
-  canvas.addEventListener('keydown',()=>finishShot(false));
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&shot)finishShot()});
-  window.addEventListener('resize',()=>{if(shot){finishShot();resize()}});
-  window.addEventListener('scroll',()=>{if(shot&&scrollY>60)finishShot()},{passive:true});
-  reduced.addEventListener('change',()=>finishShot());
-  canvas.addEventListener('webglcontextlost',()=>{finishShot();playSilk.hidden=true});
-  canvas.addEventListener('webglcontextrestored',()=>playSilk.hidden=false);
+  const track=new T.Vector3();
 
+  // ── Silk in motion ────────────────────────────────────────────────────
+  // One unbroken descent, from the whole drape to a single opening between two
+  // threads: about four thousand times closer. The sculpture hands over to a
+  // woven structure that shares its threads, its position and its camera.
+  const THREAD=.00215,DEEPEST=.0027,ACROSS=21100/(2*Math.PI),DOWN=9650/(2*Math.PI);
+  // Scale: the drape is read as one metre of silk, so a thread is about 0.3 mm.
+  const METRES=1/7.2;
+  // One unbroken flyover: a low sweep across the drape, a long gradual descent,
+  // one close pass over the fibres, and a climb back out to the whole silk.
+  // Seconds, and how deep the lens is at each.
+  const FILM_KEYS=[[0,0],[3,.03],[6.4,.20],[9.6,.50],[12.3,.79],[13.5,.875],[14.5,.80],[16.6,.48],[19.3,.18],[21.8,.03],[23.6,0]],FILM_END=24.6;
+  const filmSlope=FILM_KEYS.map((k,i)=>{if(!i||i===FILM_KEYS.length-1)return 0;const [t0,q0]=FILM_KEYS[i-1],[t1,q1]=k,[t2,q2]=FILM_KEYS[i+1],a=(q1-q0)/(t1-t0),b=(q2-q1)/(t2-t1);return a*b<=0?0:2*a*b/(a+b);});
+  function filmDepth(t){let i=0;while(i<FILM_KEYS.length-2&&t>FILM_KEYS[i+1][0])i++;const [t0,q0]=FILM_KEYS[i],[t1,q1]=FILM_KEYS[i+1],h=t1-t0,x=T.MathUtils.clamp((t-t0)/h,0,1),x2=x*x,x3=x2*x;
+    return q0*(2*x3-3*x2+1)+h*filmSlope[i]*(x3-2*x2+x)+q1*(3*x2-2*x3)+h*filmSlope[i+1]*(x3-x2);}
+  // Averaged over a moment either side, so the climb and descent have no corners.
+  function softDepth(t){let sum=0;for(let i=-3;i<=3;i++)sum+=filmDepth(t+i*.3)*(4-Math.abs(i));return sum/16;}
+  let micro=null,microQuad=null,microLoad=null,microLevel=0,dive=null,leaving=0;
+  function inside(){return microLevel>.999;}
+  function loadMicro(){return microLoad??=import('./fabric-micro.js?v=27').then(async({createMicro})=>{
+    micro=createMicro(T,{light:tier.light,targetType});micro.setSize(hdr.width,hdr.height);
+    microQuad=new T.Mesh(new T.PlaneGeometry(2,2),micro.lens);microQuad.frustumCulled=false;microQuad.renderOrder=50;microQuad.visible=false;
+    // Build the shaders before they are needed, so the descent never stutters.
+    const warm=new T.Scene();for(const m of [micro.weave,micro.settle,micro.lens]){const q=new T.Mesh(microQuad.geometry,m);q.frustumCulled=false;warm.add(q);}
+    const before=renderer.getRenderTarget();renderer.setRenderTarget(micro.target);const ready=renderer.compileAsync?.(warm,camera);renderer.setRenderTarget(before);await Promise.race([ready,new Promise(r=>setTimeout(r,2500))]);
+    // One unseen drawing of each, for the same reason.
+    micro.render(pass,0);micro.lens.uniforms.uAlpha.value=0;microQuad.visible=true;pass(micro.lens,hdr);microQuad.visible=false;fsQuad.material=downMaterial;renderer.setRenderTarget(before);
+    scene.add(microQuad);
+  }).catch(error=>{microLoad=null;throw error;});}
+  const spot={P:new T.Vector3(),du:new T.Vector3(),dv:new T.Vector3(),x:new T.Vector3(),y:new T.Vector3(),n:new T.Vector3(),flip:1};
+  function clothPoint(u,v,out){
+    const x=T.MathUtils.clamp(u,0,.999999)*NX,y=T.MathUtils.clamp(v,0,.999999)*NY,c=Math.floor(x),w=Math.floor(y),a=x-c,b=y-w,n=index(c,w);out.set(0,0,0);
+    for(const [k,f] of [[n,(1-a)*(1-b)],[n+1,a*(1-b)],[n+NX+1,(1-a)*b],[n+NX+2,a*b]]){out.x+=positions[k*3]*f;out.y+=positions[k*3+1]*f;out.z+=positions[k*3+2]*f;}
+    return rig.localToWorld(out);
+  }
+  const probeA=new T.Vector3(),probeB=new T.Vector3();
+  function readSpot(u,v,toEye){
+    clothPoint(u,v,spot.P);const eu=1.6/NX,ev=1.6/NY;
+    spot.du.copy(clothPoint(u+eu,v,probeA)).sub(clothPoint(u-eu,v,probeB)).multiplyScalar(1/(2*eu));
+    spot.dv.copy(clothPoint(u,v+ev,probeA)).sub(clothPoint(u,v-ev,probeB)).multiplyScalar(1/(2*ev));
+    spot.n.crossVectors(spot.du,spot.dv).normalize();
+    // Always describe the face that looks at the visitor.
+    if(toEye)spot.flip=spot.n.dot(toEye)<0?-1:1;
+    spot.n.multiplyScalar(spot.flip);spot.y.copy(spot.dv).addScaledVector(spot.n,-spot.dv.dot(spot.n)).normalize();spot.x.crossVectors(spot.y,spot.n);
+    return spot;
+  }
+  // ── The controls ──────────────────────────────────────────────────────
+  // Nothing is named or measured. The film plays by itself; a drag, scroll or
+  // pinch takes it over; the light behind the silk is the visitor's to choose.
+  const bar=document.createElement('div');bar.className='silk-bar';bar.hidden=true;bar.setAttribute('role','group');bar.setAttribute('aria-label','Silk in motion');
+  bar.innerHTML='<div class="silk-lights" role="group" aria-label="Light behind the silk"></div><p class="silk-hint"></p><button type="button" class="silk-again">Continue</button><button type="button" class="silk-close">Close</button>';
+  section.append(bar);
+  const lightsRow=bar.querySelector('.silk-lights'),filmHint=bar.querySelector('.silk-hint'),again=bar.querySelector('.silk-again'),closeSilk=bar.querySelector('.silk-close');
+  const behindGoal=new T.Vector3(.050,.125,.36),LIGHTS={Blue:[.050,.125,.36],Moon:[.16,.21,.32],Gold:[.34,.17,.045]};let lightNow='Blue';
+  function backlight(name){if(!LIGHTS[name])return;lightNow=name;behindGoal.set(...LIGHTS[name]);section.querySelectorAll('[data-light]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.light===name)));}
+  for(const name in LIGHTS){const b=document.createElement('button');b.type='button';b.dataset.light=name;b.innerHTML='<i></i>'+name;b.addEventListener('click',()=>{backlight(name);wake();});lightsRow.append(b);}
+  backlight('Blue');
+  // film: playing. explore: the visitor has taken over. after: the film has ended.
+  let silkMode='',archived=false;
+  function setMode(mode){
+    silkMode=mode;bar.hidden=!mode;section.dataset.silk=mode;document.body.classList.toggle('silk-shot',!!mode);
+    again.textContent=mode==='after'?'Play again':'Continue';again.hidden=mode==='explore'&&!dive?.film;
+    filmHint.textContent=mode==='film'?'Drag to explore':mode==='explore'?'Drag to glide across the silk':'';
+  }
+  const speak=(q,depth)=>window.dispatchEvent(new CustomEvent('fabric:depth',{detail:{q,depth}}));
+  function travel(q){if(!dive)return;takeOver();dive.goal=T.MathUtils.clamp(q,0,1.13);dive.cap=.42;dive.leaving=false;if(q>1)dive.snapWant=1;wake();}
+  // From film to visitor, without a jump: the lens stays exactly where it is.
+  function takeOver(){const d=dive;if(!d?.film||d.film.held)return;d.film.held=true;d.goal=T.MathUtils.clamp(d.q,0,.985);d.vel=0;d.uGoal=d.u;d.vGoal=d.v;d.snapWant=0;setMode('explore');wake();}
+  function resumeFilm(){
+    const d=dive;if(!d?.film)return;const f=d.film;
+    f.dq=d.q-softDepth(f.t);f.held=false;f.since=0;f.u=d.u;f.v=d.v;d.leaving=false;setMode('film');wake();
+  }
+  async function startDive(at,goal=.985,film=false){
+    if(galaxy||dive||mapState&&!mapState.lesson)return;
+    try{await loadMicro();}catch{return;}
+    if(galaxy||dive||mapState&&!mapState.lesson)return;
+    // In the lesson the same lens travels, but the lesson keeps the page.
+    const lesson=!!mapState;if(!lesson)window.scrollTo({top:0,behavior:'instant'});
+    let point=at;
+    if(!point){const r=canvas.getBoundingClientRect(),spots=portraitLift>0?[[.60,.42],[.55,.40],[.62,.46]]:[[.60,.52],[.56,.50],[.64,.58],[.50,.55]];for(const [x,y] of spots){point=surfaceAt(r.left+r.width*x,r.top+(r.height-(lesson?panelLift:0))*y);if(point)break;}}
+    point??={u:.42,v:.55};
+    // Stay clear of the gathers and hems, where the cloth is too tightly folded to enter.
+    const u=T.MathUtils.clamp(point.u,.05,.95),v=T.MathUtils.clamp(point.v,.05,.95);
+    arrival=null;poseEase=null;viewMoved=false;reframe=null;
+    const eyeDir=camera.position.clone().sub(clothPoint(u,v,probeA).clone());readSpot(u,v,eyeDir);
+    dive={lesson,air:1,rest:0,deep:DEEPEST*Math.max(1,.86/(width/height)),q:0,vel:0,goal,cap:.105,u,v,uGoal:u,vGoal:v,snap:0,snapWant:1,t:0,position:camera.position.clone(),target:controls.target.clone(),D0:eyeDir.length(),dir0:eyeDir.normalize(),up:new T.Vector3(0,1,0),
+      tiltX:0,tiltY:0,hand:0,handX:0,handY:0,px:0,py:0,leaving:false,many:film?0:.55,pulse:null,blend:film?1:0,film:null};
+    if(film&&!reduced.matches){dive.film={t:0,u,v,dq:0,since:9,held:false,gust:false};backlight('Blue');}else if(film)dive.goal=.68;
+    dive.along=spot.y.dot(probeA.set(0,1,0))<0?-1:1;
+    controls.enabled=false;document.body.classList.add('silk-dive');if(!lesson)setMode(dive.film?'film':'explore');
+    if(paused&&!reduced.matches){paused=false;label();}
+    if(!lesson)closeSilk.focus({preventScroll:true});speak(0,true);wake();
+  }
+  function leaveDive(){if(!dive)return;if(dive.q>1)return;takeOver();if(!dive.lesson)setMode('explore');dive.goal=0;dive.cap=.62;dive.leaving=true;dive.snapWant=0;wake();}
+  function endDive(through,stay=false,home=false){
+    const d=dive;dive=null;setFine(false);material.uniforms.uClose.value=0;controls.enabled=true;document.body.classList.remove('silk-dive');speak(0,false);
+    // The idle breathing starts again from nothing, so the landing has no step in it.
+    breath.theta=breath.phi=breath.level=0;
+    camera.up.set(0,1,0);if(portraitLift)mobileFrame(1);else if(d.lesson&&panelLift)camera.setViewOffset(width,height,0,panelLift/2,width,height);fingers.clear();section.dataset.clothDragging='false';
+    if(through){
+      // On the far side of the cloth is the same night, and the silk again.
+      controls.target.set(0,.10,0);camera.position.copy(controls.target).addScaledVector(direction,homeDistance);camera.lookAt(controls.target);
+      if(!reduced.matches){material.uniforms.uReveal.value=.0001;mountedAt=performance.now()+350;arrival=true;}
+      leaving=1;setMode('after');
+    }else if(stay){controls.target.copy(home?d.target:lookAt);if(home)camera.position.copy(d.position);leaving=0;microLevel=0;viewMoved=true;setMode('after');}
+    else{controls.target.copy(d.target);camera.position.copy(d.position);leaving=0;microLevel=0;viewMoved=true;setMode('');}
+    if(d.lesson&&mapState)frameTool(mapState.focus);
+    controls.update();if(!d.lesson&&!silkMode&&(document.activeElement===document.body||bar.contains(document.activeElement)))playSilk.focus({preventScroll:true});idleSince=performance.now();wake();
+  }
+  function closeAfter(){if(silkMode!=='after')return;setMode('');viewMoved=true;idleSince=performance.now();playSilk.focus({preventScroll:true});wake();}
+  function fadeMicro(dt){
+    if(!dive&&microLevel>0){microLevel=leaving?Math.max(0,microLevel-dt/1.5):0;if(micro)micro.uniforms.uTime.value+=dt;}
+    if(microQuad){microQuad.visible=microLevel>.002;micro.lens.uniforms.uAlpha.value=microLevel*microLevel*(3-2*microLevel);}
+    // Seen whole, the drape needs a stronger lamp for moonlight and gold to read.
+    const whole=1+(lightNow==='Gold'?1.15:lightNow==='Moon'?.9:0)*(dive?1-T.MathUtils.smoothstep(dive.q,.05,.35):1);
+    material.uniforms.uBehind.value.lerp(track.copy(behindGoal).multiplyScalar(whole),reduced.matches?1:1-Math.exp(-dt*1.3));
+  }
+  const diveDir=new T.Vector3(),microDir=new T.Vector3(),lookAt=new T.Vector3(),upNow=new T.Vector3(),axisX=new T.Vector3(),axisY=new T.Vector3(),axisZ=new T.Vector3();
+  const toLocal=(v,out)=>out.set(v.dot(spot.x),v.dot(spot.y),v.dot(spot.n));
+  // ── A still view ──────────────────────────────────────────────────────
+  // When the visitor asks for stillness and the lens has come to rest, the air
+  // eases to nothing. Then every frame adds one more finely shifted drawing of
+  // the same threads, until the smallest fibres are resolved. Any movement,
+  // light or touch returns at once to the living view. The film never holds.
+  let stillWanted=false,held=0,seen=null;
+  const HOLD=tier.light?40:96;
+  function setFine(on){
+    if(fine===on)return;fine=on;held=0;seen=null;if(micro)micro.hold(on);
+    const next=pixelRatio(width,height);if(Math.abs(next/renderer.getPixelRatio()-1)>.04)renderer.setPixelRatio(next);resizeTargets();
+  }
+  function settleAir(dt){
+    const d=dive,calm=!d.film||d.film.held,resting=calm&&!d.leaving&&!fingers.size&&Math.abs(d.goal-d.q)<.006&&Math.abs(d.vel)<.004&&Math.hypot((d.uGoal-d.u)*ACROSS,(d.vGoal-d.v)*DOWN)<.02;
+    d.rest=resting?d.rest+dt:0;
+    const quiet=paused||reduced.matches||stillWanted,want=calm&&quiet&&d.rest>.3?0:1;
+    d.air=want?Math.min(1,d.air+dt*1.2):d.air*Math.exp(-dt*2.2);if(d.air<.004)d.air=0;
+    // The last hair of travel is finished before the hold, never cut short.
+    const settled=Math.abs(d.goal-d.q)<.0007&&Math.abs(d.vel)<.0006;
+    setFine(quiet&&!d.air&&microLevel>.02&&d.rest>.6&&(fine||settled));
+    if(fine){d.q=d.goal;d.vel=0;d.u=d.uGoal;d.v=d.vGoal;}
+  }
+  // True only while nothing in the picture has changed since the hold began.
+  function holding(){
+    if(!fine||!dive)return 0;const U=micro.uniforms,now=[],hair=Math.max(4e-4,U.uPixel.value*U.uRo.value.length()*.15);
+    for(const k of ['uRo','uRight','uUp','uForward','uKey','uTint','uGlow','uHand','uBase'])now.push(...U[k].value.toArray());
+    for(const k of ['uTime','uGust','uPulse','uMany','uMood','uDetail','uOpen','uGold'])now.push(U[k].value);
+    if(!seen||now.some((v,i)=>Math.abs(v-seen[i])>(i<3?hair:i>17&&i<21?.003:4e-4))){seen=now;held=0;}
+    return held=Math.min(HOLD+1,held+1);
+  }
+  function advanceDive(dt){
+    const d=dive,smooth=T.MathUtils.smoothstep;settleAir(dt);d.t+=dt*d.air;
+    const film=d.film&&!d.film.held?d.film:null;d.blend+=((film?1:0)-d.blend)*(1-Math.exp(-dt*1.5));
+    if(film){
+      if(!paused){film.t+=dt;film.since+=dt;}
+      const t=film.t,was=d.q;d.q=softDepth(t)+film.dq*(1-smooth(film.since,0,2.4));d.vel=dt>0?(d.q-was)/dt:0;d.goal=.7;d.snapWant=0;
+      d.px=d.py=0;d.hovering=false;
+      // The pass follows the gold thread, in thread spacings per second.
+      // Ground speed follows height, so the silk always passes at the same calm rate.
+      if(!paused){const D=d.D0*Math.pow(d.deep/d.D0,d.q),pace=.30*D*smooth(t,3.5,9)*(1-smooth(t,17.1,20.6)),run=T.MathUtils.lerp(Math.max(1.5,spot.dv.length()),THREAD*DOWN,microLevel);film.v+=d.along*pace*dt/run;
+        // The flight line settles over the gold thread.
+        if(d.gold!==undefined)film.u+=((d.gold-.42)*spot.flip/ACROSS-film.u)*(1-Math.exp(-dt*.9*smooth(t,8.6,11)));}
+      d.u=d.uGoal=film.u;d.v=d.vGoal=T.MathUtils.clamp(film.v,.02,.98);
+      const many=smooth(t,10.2,15);d.many=Math.max(d.many,many);
+      if(!film.gust&&t>11.6){film.gust=true;gustLoop.at=0;gustUntil=performance.now()+2600;window.dispatchEvent(new CustomEvent('fabric:gust'));}
+      // The light behind changes with the pass: blue, moonlight, gold, and blue again.
+      const name=t<11.4?'Blue':t<13?'Moon':t<16.2?'Gold':'Blue';if(film.light!==name){film.light=name;backlight(name);}
+    }else{
+    // Speed is even in scale, not in distance: every second is the same number of times closer.
+    const want=T.MathUtils.clamp((d.goal-d.q)*1.7,-d.cap,d.cap);
+    if(reduced.matches){d.q=d.goal;d.vel=0;}else{d.vel+=(want-d.vel)*(1-Math.exp(-dt*2.6));d.q+=d.vel*dt;}
+    if(!d.leaving)d.many=Math.max(d.many,.55);
+    // Asked for the threads, the lens comes down beside the gold one, on any screen.
+    if(d.onGold&&d.gold!==undefined&&Math.abs(spot.flip*d.u*ACROSS-d.gold)<4)d.uGoal=(d.gold-.5)*spot.flip/ACROSS;
+    }
+    d.q=T.MathUtils.clamp(d.q,0,1.13);
+    if(film&&film.t>=FILM_END){endDive(false,true,true);return;}
+    if(d.leaving&&d.q<.006){endDive(false);return;}
+    if(d.q>1.118){endDive(true);return;}
+    const glide=1-Math.exp(-dt*7);d.u+=(d.uGoal-d.u)*glide;d.v+=(d.vGoal-d.v)*glide;
+    d.tiltX+=(d.px-d.tiltX)*(1-Math.exp(-dt*2.2));d.tiltY+=(d.py-d.tiltY)*(1-Math.exp(-dt*2.2));
+    d.snap+=(((d.goal>1||d.snapWant)?1:0)-d.snap)*(1-Math.exp(-dt*(d.goal>1?3:1.2)));
+    readSpot(d.u,d.v);
+    // Among the threads the lens rides one steady plane, so a fold passing
+    // through the sculpture above can never tip the view.
+    const steady=d.film?1:smooth(d.q,.20,.34);d.hold??={n:spot.n.clone(),y:spot.y.clone()};
+    // The film keeps one slowly settled horizon from its descent to its landing.
+    if(d.film){if(d.q>.30)d.settled=true;if(!d.settled){const k=1-Math.exp(-dt*1.1);if(spot.n.dot(d.hold.n)>.2)d.hold.n.lerp(spot.n,k).normalize();if(spot.y.dot(d.hold.y)>.2)d.hold.y.lerp(spot.y,k).normalize();}}
+    else if(steady<1){if(steady<=0){d.hold.n.copy(spot.n);d.hold.y.copy(spot.y);}else{const k=(1-Math.exp(-dt*5))*(1-steady);d.hold.n.lerp(spot.n,k).normalize();d.hold.y.lerp(spot.y,k);}}
+    if(steady>0){spot.n.lerp(d.hold.n,steady).normalize();spot.y.lerp(d.hold.y,steady).addScaledVector(spot.n,-spot.y.dot(spot.n)).normalize();spot.x.crossVectors(spot.y,spot.n);}
+    const q=Math.min(1,d.q),D=d.D0*Math.pow(d.deep/d.D0,q),past=Math.max(0,d.q-1)/.118;
+    // From wherever the visitor stood, turn gently to a raking view across the threads, then straight into the opening.
+    const lowPass=d.blend,arc=d.film?.t??0;
+    const turn=T.MathUtils.lerp(smooth(q,.24,.62),T.MathUtils.smootherstep(q,.14,.70),d.film?1:0),leanRest=.74*(1-smooth(q,.60,.99)*.55)*(1-smooth(d.q,.955,1.0)*(d.goal>1?1:.62)),lean=T.MathUtils.lerp(leanRest,1.00-.16*T.MathUtils.smootherstep(q,.62,.88),lowPass),spin=T.MathUtils.lerp(2.25+.16*Math.sin(d.t*.07),2.10-1.00*T.MathUtils.smootherstep(arc,6,18.6),lowPass);
+    microDir.copy(spot.n).multiplyScalar(Math.cos(lean)).addScaledVector(spot.x,Math.sin(lean)*Math.cos(spin)+d.tiltX*.16*turn).addScaledVector(spot.y,Math.sin(lean)*Math.sin(spin)+d.tiltY*.13*turn).normalize();
+    diveDir.copy(d.dir0);
+    // In from one side, out by the other: a banked arc over the peaks, never a retraced path.
+    const S=T.MathUtils.smootherstep,sweepIn=S(arc,0,5.5)*(1-S(arc,5.5,12)),sweepOut=S(arc,12.9,18.1)*(1-S(arc,18.1,23.6));
+    if(d.film){diveDir.applyAxisAngle(probeA.set(0,1,0),d.blend*(-.42*sweepIn+.46*sweepOut));diveDir.y-=d.blend*.10*(sweepIn+sweepOut);diveDir.normalize();}
+    diveDir.lerp(microDir,turn).normalize();
+    if(d.film){
+      // The lens rides an averaged surface, so ripples in the cloth never shake it.
+      d.ground??=spot.P.clone();d.ground.lerp(spot.P,1-Math.exp(-dt*3.2));d.start??=d.position.clone().addScaledVector(d.dir0,-d.D0);
+      const near=S(q,0,.34),truck=d.blend*(-.80*sweepIn+.80*sweepOut)*(1-near*.8);
+      probeB.set(d.dir0.z,0,-d.dir0.x).normalize().multiplyScalar(truck*Math.min(1,width/height));
+      upNow.copy(d.start).lerp(d.ground,near);
+      camera.position.copy(upNow).addScaledVector(diveDir,D).add(probeB);
+      lookAt.copy(d.target).lerp(upNow,near).add(probeB);
+    }else{
+    camera.position.copy(spot.P).addScaledVector(diveDir,D);
+    lookAt.copy(d.target).lerp(spot.P,smooth(q,0,.26));
+    }
+    upNow.set(0,1,0).lerp((d.film?d.along<0:spot.y.dot(probeA.set(0,1,0))<0)?probeB.copy(spot.y).negate():spot.y,turn).normalize();camera.up.copy(upNow);
+    if(portraitLift)mobileFrame(1-smooth(q,.02,.22));else if(d.lesson&&panelLift)camera.setViewOffset(width,height,0,panelLift/2*(1-smooth(q,.02,.22)),width,height);
+    camera.lookAt(lookAt);camera.updateMatrixWorld();
+    material.uniforms.uClose.value=smooth(q,.03,.24);
+    microLevel=1-T.MathUtils.smootherstep(Math.log(D),Math.log(.17),Math.log(.50));
+    const threads=D/THREAD,U=micro.uniforms;
+    // Shared coordinates: the same thread numbers as the cloth itself.
+    let X=spot.flip*d.u*ACROSS,Y=d.v*DOWN;
+    const k=d.snap*smooth(q,.80,.97);X+=(Math.floor(X)+.5-X)*k;Y+=(Math.floor(Y)+.5-Y)*k;
+    // The weave keeps one origin while the lens glides, so nothing in it can jump.
+    if(d.bx===undefined||Math.abs(X-d.bx)>160||Math.abs(Y-d.by)>160){d.bx=2*Math.floor(X/2);d.by=2*Math.floor(Y/2);}
+    const bx=d.bx,by=d.by;U.uBase.value.set(bx,by);
+    if(d.gold===undefined)d.gold=2*Math.floor(X/2)+2;U.uGold.value=d.gold;
+    axisX.setFromMatrixColumn(camera.matrixWorld,0);axisY.setFromMatrixColumn(camera.matrixWorld,1);axisZ.setFromMatrixColumn(camera.matrixWorld,2).negate();
+    toLocal(axisX,U.uRight.value);toLocal(axisY,U.uUp.value);toLocal(axisZ,U.uForward.value);
+    toLocal(diveDir,U.uRo.value).multiplyScalar(threads*(1-past*4.2));U.uRo.value.x+=X-bx;U.uRo.value.y+=Y-by;
+    const tan=Math.tan(T.MathUtils.degToRad(camera.fov/2)),aspect=width/height;
+    U.uFrame.value.set(tan*aspect,tan,0,0);U.uPixel.value=2*tan/micro.target.height;U.uTime.value+=paused?0:dt*d.air;U.uDetail.value=1-smooth(threads,14,95);U.uOpen.value=1-smooth(threads,7,52);
+    U.uGust.value=gustLevel*(paused?0:d.air);
+    // Only the fibres are drawn finer. The weave stays silk: smoother when still, never harder.
+    U.uFine.value=fine?U.uOpen.value:0;
+    // One gold light runs just ahead of the lens. Later, others wake around it.
+    if(d.pulse===null)d.pulse=Y-d.along*4.5;
+    if(!paused){const lead=d.along*(d.film&&d.film.t<10?2.2:0)+Y,pull=film?T.MathUtils.clamp((lead-d.pulse)*d.along*.55,-1.2,2.2):0;d.pulse+=d.along*((film?2.15*smooth(film.t,5,8.2):2.6)+pull)*dt*d.air;}
+    // In the film the light comes up from behind, passes the lens at its closest, and runs on.
+    if(film){const D0=Math.max(4,threads*.55);d.pulse=Y+d.along*D0*T.MathUtils.lerp(-1.1,1.5,smooth(film.t,10.4,16));}
+    U.uPulse.value=((d.pulse%36)+36)%36;U.uWay.value=d.along;U.uMany.value=d.many;d.mood=(d.mood??0)+((d.leaving?0:smooth(q,.44,.68)*(1-smooth(q,.90,.985)*.75))-(d.mood??0))*(1-Math.exp(-dt*2.5));U.uMood.value=d.mood;U.uHeart.value.set(d.gold,Y);    U.uTint.value.copy(lightTint);U.uGlow.value.copy(material.uniforms.uBehind.value).multiplyScalar(.80);
+    const slope=Math.max(.15,-U.uForward.value.z);U.uFocus.value=Math.max(.35,(U.uRo.value.z-.14)/slope);
+    U.uLens.value=T.MathUtils.lerp(1.7,2.5,smooth(q,.55,.95))*(1-smooth(past,0,.35)*.7)*(d.film?.72:1);micro.lens.uniforms.uRadius.value=micro.target.height*.017;
+    U.uKey.value.copy(U.uRight.value).multiplyScalar(-.55+d.tiltX*.75).addScaledVector(U.uUp.value,.62+d.tiltY*.55).addScaledVector(U.uForward.value,-.55).normalize();
+    // The hand's lamp, where the pointer's ray meets the cloth.
+    d.hand+=((d.hovering?1:0)-d.hand)*(1-Math.exp(-dt*2.4));
+    probeA.copy(U.uForward.value).addScaledVector(U.uRight.value,d.px*tan*aspect).addScaledVector(U.uUp.value,d.py*tan);
+    if(probeA.z<-.05){const reach=-U.uRo.value.z/probeA.z,hx=U.uRo.value.x+probeA.x*reach+bx,hy=U.uRo.value.y+probeA.y*reach+by;const f=1-Math.exp(-dt*6);if(d.hand<.03){d.handX=hx;d.handY=hy;}d.handX+=(hx-d.handX)*f;d.handY+=(hy-d.handY)*f;}
+    U.uHand.value.set(d.handX-bx,d.handY-by,Math.max(.45,threads*.13),d.hand*.62);
+    section.dataset.depth=d.q.toFixed(3);
+    if((d.told=(d.told||0)+dt)>.12){d.told=0;speak(d.q,true);}
+  }
+  // ── The contract for on-page controls (js/fabric-controls.js) ─────────
+  // Everything outside this file moves the fabric through these few calls, so a
+  // future version can replace the whole scene and keep the same controls.
+  function seek(q){
+    if(galaxy||mapState&&!mapState.lesson)return false;
+    q=T.MathUtils.clamp(q,0,.985);
+    if(q<.03){if(dive){leaveDive();if(dive)dive.cap=.22;}else closeAfter();return true;}
+    if(!dive){startDive(null,q).then(()=>{if(dive&&!dive.film)dive.onGold=q>.6;});return true;}
+    travel(q);if(dive){dive.cap=.12;dive.onGold=q>.6;}return true;
+  }
+  function movement(level){
+    const k=T.MathUtils.clamp(level,0,2);stillWanted=k<.05;motionSettings.strength=Math.round(motionDefaults.strength*k);motionSettings.speed=Math.round(motionDefaults.speed*(.45+.55*Math.min(k,1.6)));
+    for(const {key,input,output} of settingInputs){input.value=String(motionSettings[key]);output.textContent=motionSettings[key]+'%';}wake();
+  }
+  // While an earlier version covers the stage, this one rests.
+  function standAside(on){archived=on;if(on){if(dive)endDive(false);setMode('');suspend();}else wake();}
+  window.oslFabric={seek,light:name=>{backlight(name);wake();},movement,rest:standAside,warm:()=>loadMicro().catch(()=>{}),get ready(){return !galaxy&&!mapState;},get depth(){return dive?dive.q:0;},get lightName(){return lightNow;}};
+  window.dispatchEvent(new CustomEvent('fabric:ready'));
+  playSilk.addEventListener('click',()=>startDive(null,.985,true));for(const type of ['pointerenter','focus'])playSilk.addEventListener(type,()=>{loadMicro().catch(()=>{});},{once:true});
+  closeSilk.addEventListener('click',()=>dive?leaveDive():closeAfter());
+  again.addEventListener('click',()=>{if(dive?.film)resumeFilm();else if(!dive)startDive(null,.985,true);});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dive&&silkMode==='after'){e.preventDefault();closeAfter();}});
+  document.addEventListener('keydown',e=>{if(!dive)return;
+    if(e.key==='Escape'){e.preventDefault();if(dive.lesson)e.stopPropagation();leaveDive();return;}
+    if(['+','=','-','_'].includes(e.key)){e.preventDefault();e.stopPropagation();travel(dive.goal+(e.key==='-'||e.key==='_'?-.06:.06));}
+    else if(e.key.startsWith('Arrow')&&!e.target.closest?.('[data-keys=own]')){e.preventDefault();e.stopPropagation();slide(e.key==='ArrowLeft'?90:e.key==='ArrowRight'?-90:0,e.key==='ArrowUp'?90:e.key==='ArrowDown'?-90:0);}
+  },{capture:true});
+  // Scrolling goes closer while the film or the view it leaves is open. Pinching over the silk
+  // opens it at that point. Ordinary scrolling on the page is untouched.
+  section.addEventListener('wheel',e=>{
+    if(dive){e.preventDefault();const unit=e.deltaMode===1?18:1;travel(dive.goal+(e.ctrlKey?-e.deltaY*.0045:e.deltaY*unit*.00042));return;}
+    if((e.ctrlKey||silkMode==='after')&&e.target===canvas&&!mapState&&!galaxy){e.preventDefault();if(e.deltaY<0){const p=surfaceAt(e.clientX,e.clientY);if(p)startDive(p,.30);}else if(!e.ctrlKey){const p=surfaceAt(e.clientX,e.clientY);if(p)startDive(p,.30);}}
+  },{passive:false});
+  canvas.addEventListener('dblclick',e=>{if(dive||mapState||galaxy)return;const p=surfaceAt(e.clientX,e.clientY);if(p)startDive(p,.70);});
+  // Drag glides across the cloth, at the scale you are looking at.
+  function slide(dx,dy){
+    const d=dive;if(!d)return;takeOver();const scale=2*Math.tan(T.MathUtils.degToRad(camera.fov/2))*d.D0*Math.pow(d.deep/d.D0,Math.min(1,d.q))/height;
+    if(d.snap>.02){const k=d.snap*T.MathUtils.smoothstep(Math.min(1,d.q),.80,.97),X=spot.flip*d.u*ACROSS,Y=d.v*DOWN;d.u=d.uGoal=(X+(Math.floor(X)+.5-X)*k)*spot.flip/ACROSS;d.v=d.vGoal=(Y+(Math.floor(Y)+.5-Y)*k)/DOWN;}
+    d.snap=0;d.snapWant=0;d.onGold=false;
+    probeA.setFromMatrixColumn(camera.matrixWorld,0).multiplyScalar(-dx*scale);probeB.setFromMatrixColumn(camera.matrixWorld,1).multiplyScalar(dy*scale);probeA.add(probeB);
+    // Deep down, move by whole thread spacings; higher up, by the cloth's own stretch.
+    const deep=microLevel,ru=T.MathUtils.lerp(spot.du.length(),THREAD*ACROSS,deep),rv=T.MathUtils.lerp(spot.dv.length(),THREAD*DOWN,deep);
+    d.uGoal=T.MathUtils.clamp(d.uGoal+probeA.dot(spot.x)*spot.flip/ru,.04,.96);d.vGoal=T.MathUtils.clamp(d.vGoal+probeA.dot(spot.y)/rv,.04,.96);wake();
+  }
+  const fingers=new Map();let spread=0;
+  canvas.addEventListener('pointerdown',e=>{if(!dive)return;
+    // Still over the whole drape: a drag simply turns the silk, as it always has.
+    if(dive.film&&!dive.film.held&&dive.q<.075){endDive(false,true);return;}
+    e.stopImmediatePropagation();fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});canvas.setPointerCapture?.(e.pointerId);spread=0;section.dataset.clothDragging='true';},{capture:true});
+  canvas.addEventListener('pointermove',e=>{if(!dive)return;
+    const r=canvas.getBoundingClientRect();if(e.pointerType!=='touch'&&(!dive.film||dive.film.held)){dive.px=T.MathUtils.clamp((e.clientX-r.left)/r.width*2-1,-1,1);dive.py=T.MathUtils.clamp(1-(e.clientY-r.top)/r.height*2,-1,1);dive.hovering=true;}
+    const last=fingers.get(e.pointerId);if(!last)return;const dx=e.clientX-last.x,dy=e.clientY-last.y;last.x=e.clientX;last.y=e.clientY;
+    if(fingers.size===2){const [a,b]=[...fingers.values()],now=Math.hypot(a.x-b.x,a.y-b.y);if(spread)travel(dive.goal+Math.log(now/spread)*.17);spread=now;}
+    else if(dive.q>.10)slide(dx,dy);
+  });
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>{fingers.delete(e.pointerId);spread=0;if(dive&&!fingers.size)section.dataset.clothDragging='false';});
+  canvas.addEventListener('pointerleave',()=>{if(dive)dive.hovering=false;});
+  window.addEventListener('resize',()=>{if(dive){const d=dive;endDive(false);d.position=null;resetView();}});
+  canvas.addEventListener('webglcontextlost',()=>{if(dive)endDive(false);setMode('');playSilk.hidden=true;});canvas.addEventListener('webglcontextrestored',()=>playSilk.hidden=false);
   function updateIdleCamera(now,dt){
-    if(shot){advanceShot(dt);return;}
     const calm=!paused&&!reduced.matches&&!interacting&&!galaxy&&!arrival&&!document.body.classList.contains('exploring-system');
     idleView.setFromVector3(idleOffset.copy(camera.position).sub(controls.target));
     if(calm&&viewMoved&&now-idleSince>2200){
@@ -991,7 +1335,7 @@ function mount(T,OrbitControls){
     idleView.theta+=theta-breath.theta;idleView.phi=T.MathUtils.clamp(idleView.phi+phi-breath.phi,.22,Math.PI-.22);breath.theta=theta;breath.phi=phi;
     camera.position.copy(controls.target).add(idleOffset.setFromSpherical(idleView));
   }
-  function resetView(){controls.target.set(0,.10,0);camera.position.copy(controls.target).addScaledVector(direction,homeDistance);breath.theta=breath.phi=0;poseEase=null;viewMoved=false;controls.update();activeUntil=performance.now()+2200;wake();}
+  function resetView(){if(dive?.lesson){leaveDive();return;}controls.target.set(0,.10,0);camera.position.copy(controls.target).addScaledVector(direction,homeDistance);breath.theta=breath.phi=0;poseEase=null;viewMoved=false;controls.update();activeUntil=performance.now()+2200;wake();}
   reset.addEventListener('click',resetView);
   canvas.addEventListener('keydown',event=>{
     if(event.key==='Home'){event.preventDefault();resetView();return;}
@@ -1072,7 +1416,7 @@ function mount(T,OrbitControls){
   canvas.addEventListener('pointercancel',()=>{down=null;highlightNode(-1);});
   canvas.addEventListener('keydown',()=>highlightNode(-1));
   function pickNode(e){
-    if(!document.body.classList.contains('exploring-system'))return -1;
+    if(dive||!document.body.classList.contains('exploring-system'))return -1;
     const r=canvas.getBoundingClientRect();let closest=-1,distance=e.pointerType==='touch'?22:14;
     pointer.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);
     raycaster.setFromCamera(pointer,camera);
@@ -1153,6 +1497,11 @@ function mount(T,OrbitControls){
   document.addEventListener('silk-map',e=>{
     const entering=!mapState;
     mapState=e.detail;reframe=null;highlightNode(-1);
+    if(dive?.lesson){
+      // Another page of the lesson: climb back out. Leaving the lesson: the weave dissolves into the drape.
+      if(mapState){leaveDive();dive.cap=.5;}
+      else{const seen=reduced.matches?0:microLevel;endDive(false);microLevel=seen;leaving=1;}
+    }
     const state=mapState;
     dots.forEach((b,i)=>{
       const selected=state?.focus===i;b.classList.remove('is-arriving');
@@ -1167,7 +1516,7 @@ function mount(T,OrbitControls){
       resize();
       if(!state){resetView();return}
       if(entering&&!paused&&!reduced.matches)camera.position.sub(controls.target).normalize().multiplyScalar(homeDistance*1.12).add(controls.target);
-      frameTool(state.focus);wake();
+      if(!dive)frameTool(state.focus);wake();
     });
     wake();
   });
@@ -1203,7 +1552,7 @@ function mount(T,OrbitControls){
     const origin=down;down=null;if(!origin||Math.hypot(e.clientX-origin.x,e.clientY-origin.y)>7)return;
     const nearest=pickNode(e);
     if(nearest>=0)nodeButtons[nearest]?.click();
-    else sendLight(surfaceAt(e.clientX,e.clientY));
+    else if(!dive||dive.q<.12)sendLight(surfaceAt(e.clientX,e.clientY));
   });
   // A mouse or pen carries a lantern across the silk. Touch has no hover,
   // so on phones the light arrives only with a deliberate tap.
@@ -1294,9 +1643,13 @@ function mount(T,OrbitControls){
     hdr.setSize(w,h);
     bloomDown.forEach((target,i)=>target.setSize(Math.max(2,w>>(i+1)),Math.max(2,h>>(i+1))));
     bloomUp.forEach((target,i)=>target.setSize(Math.max(2,w>>(i+1)),Math.max(2,h>>(i+1))));
+    micro?.setSize(w,h);
   }
   function pass(material,target){fsQuad.material=material;renderer.setRenderTarget(target);renderer.render(fsScene,fsCamera);}
   function present(){
+    if(microQuad?.visible){const n=holding();if(n<=HOLD)micro.render(pass,n?1-1/(n+7):dive?T.MathUtils.clamp(.90-Math.abs(dive.vel)*6,.25,.90):.5,n);section.dataset.still=n>HOLD?'done':n?'settling':'';
+      // Finished: the picture stays on the glass, and the machine rests.
+      if(n>HOLD&&inside())return;}
     renderer.setRenderTarget(null);renderer.setClearColor(0x000000,0);renderer.render(skyScene,camera);
     renderer.setRenderTarget(hdr);renderer.setClearColor(0x000000,0);renderer.clear();renderer.render(scene,camera);
     if(composite.uniforms.uBloom.value>0){
@@ -1307,7 +1660,7 @@ function mount(T,OrbitControls){
     }
     renderer.autoClear=false;pass(composite,null);renderer.autoClear=true;renderer.setClearColor(clearColor,1);
   }
-  function canRender(){return visible&&!document.hidden&&!pageHidden&&!contextLost;}
+  function canRender(){return visible&&!archived&&!document.hidden&&!pageHidden&&!contextLost;}
   let arrivalEntries=[];
   function updateNodeArrivals(){
     const levels=material.uniforms.uNodeArrival.value;levels.fill(0);
@@ -1341,8 +1694,22 @@ function mount(T,OrbitControls){
   }
   function suspend(){cancelAnimationFrame(frameId);frameId=0;last=0;frameCount=0;measureStart=0;}
   function wake(){if(!frameId&&canRender())frameId=requestAnimationFrame(render);}
+  // Up close, a run of late frames is answered within a moment, not after several
+  // seconds: the picture softens so the travel stays smooth. At rest it sharpens
+  // again, up to whatever this machine has shown it can carry.
+  let late=0,easy=0,ceiling=1;
+  function keepPace(lag){
+    if(!dive){late=easy=0;ceiling=1;return;}
+    if(fine||paused||lag>.6)return;
+    if(lag>.040){late++;easy=0;}else{late=Math.max(0,late-.34);easy=lag<.024?easy+1:0;}
+    const resting=!dive.film&&dive.rest>.8;let next=resolutionScale;
+    if(late>=4){late=0;next=Math.max(.58,resolutionScale*.8);if(resting)ceiling=Math.max(.58,next);}
+    else if(resting&&easy>45){easy=0;next=Math.min(ceiling,resolutionScale+.14);}
+    if(Math.abs(next-resolutionScale)<.01)return;
+    resolutionScale=next;slow=fast=0;renderer.setPixelRatio(pixelRatio(width,height));resizeTargets();
+  }
   function render(now){frameId=0;if(!canRender())return;
-    const dt=Math.min(.05,(now-(last||now))/1000);last=now;
+    const lag=(now-(last||now))/1000,dt=Math.min(.05,lag);last=now;keepPace(lag);
     if(!paused&&material.uniforms.uManualSignal.value>=0.){
       material.uniforms.uManualSignal.value+=dt;
       if(material.uniforms.uManualSignal.value>Math.max(9,(material.uniforms.uJourneyCount.value-1)*1.65+2.4)){material.uniforms.uManualSignal.value=-1;material.uniforms.uSignalTime.value=0;}
@@ -1358,7 +1725,7 @@ function mount(T,OrbitControls){
       if(!journeyHoldUntil&&material.uniforms.uManualSignal.value<0&&material.uniforms.uSignalTime.value>=chapterDuration){
         ambientChapter=(ambientChapter+1)%ambientJourneys.length;resumeAmbient();
       }
-      step(dt);geometry.attributes.position.needsUpdate=true;geometry.computeVertexNormals();
+      step(dt);if(!inside()){geometry.attributes.position.needsUpdate=true;clothNormals();}
     }
     // Rotate the viewpoint, never the pinned sculpture. Time-based movement
     // is frame-rate independent, with a gentle ramp after manual interaction.
@@ -1368,7 +1735,8 @@ function mount(T,OrbitControls){
       const offset=camera.position.clone().sub(controls.target);
       offset.applyAxisAngle(camera.up,orbitAngle);camera.position.copy(controls.target).add(offset);
     }
-    if(mapState)advanceFrame(dt);else updateIdleCamera(now,dt);
+    if(dive)advanceDive(dt);else if(mapState)advanceFrame(dt);else updateIdleCamera(now,dt);
+    fadeMicro(dt);
     if(galaxy)advanceGalaxy(dt);
     else{
       // Return visits: the silk condenses out of the navy while the camera
@@ -1391,7 +1759,7 @@ function mount(T,OrbitControls){
     }
     cableMaterial.opacity=.38*T.MathUtils.smoothstep(material.uniforms.uReveal.value,.25,.85);
     // Unrevealed silk must not write depth and silhouette the stars behind it.
-    cloth.visible=galaxy?galaxy.t>.56:material.uniforms.uReveal.value>.002;
+    cloth.visible=!inside()&&(galaxy?galaxy.t>.18:material.uniforms.uReveal.value>.002);
 
 
     sky.field.material.uniforms.uPixel.value=height*renderer.getPixelRatio()*.5*camera.projectionMatrix.elements[5];
@@ -1399,11 +1767,15 @@ function mount(T,OrbitControls){
     // The sky lowers gently when the system opens, and returns when it closes.
     const skyGoal=document.body.classList.contains('exploring-system')?1:0;
     sky.explore.value=reduced.matches?skyGoal:sky.explore.value+(skyGoal-sky.explore.value)*(1-Math.exp(-dt*1.3));
-    updateTouch(dt);updateBeam(dt);
-    controls.update();syncNodes();updateNodeArrivals();projectNodeLights();positionLights();updateNodeLabel();material.uniforms.uTime.value=time;sortCloth();updateInternalLight(now);present();
+    updateTouch(dt);updateBeam(dt);if(inside())shaft.visible=false;
+    if(!dive)controls.update();syncNodes();updateNodeArrivals();projectNodeLights();positionLights();updateNodeLabel();material.uniforms.uTime.value=time;if(!inside()){sortCloth();updateInternalLight(now);}present();
     canvas.dataset.time=time.toFixed(3);canvas.dataset.drop='1';
     if(!measureStart)measureStart=now;frameCount++;
     if(now-measureStart>2000){const fps=frameCount*1000/(now-measureStart);section.dataset.lumenFps=fps.toFixed(0);section.dataset.lumenRatio=renderer.getPixelRatio().toFixed(2);
+      // During the film the picture may soften to keep pace, but never pops sharper mid-shot.
+      const scaleWas=resolutionScale;if(dive)fast=-1;
+      // A held view may take its time over each frame; that says nothing about speed.
+      if(fine)governorWindows=0;
       // Hysteresis prevents repeated buffer reallocations near a threshold.
       if(!paused&&!galaxy&&!interacting&&++governorWindows>1){
         const low=tier.light?26:44, high=tier.light?36:56;
@@ -1418,8 +1790,11 @@ function mount(T,OrbitControls){
           }
         }
       }else{slow=fast=0;}
-      section.dataset.lumenAzimuth=controls.getAzimuthalAngle().toFixed(3);frameCount=0;measureStart=now;}
-    if(!paused||now<activeUntil||galaxy||material.uniforms.uReveal.value<1||Math.abs(skyGoal-sky.explore.value)>.003)wake();
+      section.dataset.lumenAzimuth=controls.getAzimuthalAngle().toFixed(3);
+      // A new size empties the canvas: draw again at once, so no frame is ever blank.
+      if(resolutionScale!==scaleWas)present();
+      frameCount=0;measureStart=now;}
+    if(!paused||dive||microLevel>0||now<activeUntil||galaxy||material.uniforms.uReveal.value<1||Math.abs(skyGoal-sky.explore.value)>.003)wake();
   }
   // ── Key light ─────────────────────────────────────────────────────────
   // A stage light rigged high to the right of the approved view. The visitor
@@ -1469,227 +1844,127 @@ function mount(T,OrbitControls){
     shaftMaterial.uniforms.uApex.value.copy(beamRig.source);shaftMaterial.uniforms.uAxis.value.copy(dir);shaftMaterial.uniforms.uLength.value=length;
   }
   let lastAim=null;
-  const mountedAt=performance.now();let arrival=!reduced.matches;
-  // ── Galaxy arrival ────────────────────────────────────────────────────
-  // First visit in a session (html.ai-intro, set before first paint): the
-  // silk's own fibres begin as a slow spiral of ivory and gold stars in deep
-  // space. They stream inward and settle onto the textile, suspension points
-  // first and the hem last, and the silk condenses where they land. The
-  // headline and navigation arrive after it. Any input completes the passage
-  // quickly; reduced motion never plays it.
+  let mountedAt=performance.now();let arrival=!reduced.matches;
+  // ── Opening ───────────────────────────────────────────────────────────
+  // First visit in a session (html.ai-intro, set before first paint). Eight
+  // seconds: two gold orbs kindle, light runs out of them along the skyline of
+  // the two peaks, fine threads spread from it into open mesh, the mesh fills into silk, and the
+  // name rises. Any input completes it quickly; reduced motion never plays it.
   const html=document.documentElement;
   let galaxy=null;
   const anchorIds=[...pins];
-  // ── Arrival ───────────────────────────────────────────────────────────
-  // A slow ballet. One gold node glows in midnight while stars bloom at many
-  // depths around it and turn together, unhurried, as the camera glides
-  // through them. A single italic word, "introducing", surfaces and
-  // dissolves. Then the stars flow down in long, curving phrases into the
-  // silk; the second node kindles like a far star; the fabric condenses;
-  // and only then does its name rise out of the background.
+  const SEG=leadPath.length;
   function buildGalaxy(){
-    let seed=20261004;const rnd=()=>{seed=(seed+0x6D2B79F5)|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
-    const gauss=()=>Math.sqrt(-2*Math.log(rnd()+1e-9))*Math.cos(6.2831853*rnd());
-    const fibres=[];const stride=2*tier.mesh;for(let y=0;y<=NY;y+=stride)for(let x=0;x<=NX;x+=stride)fibres.push(index(x,y));
-    const F=fibres.length,FIELD=260,HAZE=46,COUNT=F+FIELD+HAZE;
-    const start=new Float32Array(COUNT*3),target=new Float32Array(COUNT*3),seedData=new Float32Array(COUNT*4),arm=new Float32Array(COUNT);
-    const anchors=anchorIds.map(n=>new T.Vector3().fromArray(rest,n*3));
-    const lead=anchors[0].y>=anchors[1].y?0:1;
-    for(let i=0;i<COUNT;i++){
-      let q;
-      if(i<F){
-        const n=fibres[i],d0=Math.hypot(rest[n*3]-anchors[0].x,rest[n*3+2]-anchors[0].z),d1=Math.hypot(rest[n*3]-anchors[1].x,rest[n*3+2]-anchors[1].z);
-        arm[i]=d0<=d1*1.15?0:1;
-        // A loose, softly flattened swirl of stars at many depths around the node.
-        const r=2.2+11*Math.pow(rnd(),.75),th=rnd()*6.2832+r*.18,y=gauss()*(1.1+r*.16);
-        q=[Math.cos(th)*r,y,Math.sin(th)*r];
-        // Anchors first, hem last; a gentle wave rather than a cue.
-        seedData[i*4]=.35+.12*freedom[n]+.07*uv[n*2+1]+.04*rnd();
-      }else if(i<F+FIELD){
-        const r=15+13*rnd(),th=rnd()*6.2832,ph=Math.acos(2*rnd()-1);
-        q=[r*Math.sin(ph)*Math.cos(th),r*Math.cos(ph)*.6,r*Math.sin(ph)*Math.sin(th)];
-        seedData[i*4]=9;arm[i]=0;
-      }else{
-        const r=3+9*rnd(),th=rnd()*6.2832;q=[Math.cos(th)*r,gauss()*1.5,Math.sin(th)*r];
-        seedData[i*4]=9;arm[i]=0;
-      }
-      start[i*3]=q[0];start[i*3+1]=q[1];start[i*3+2]=q[2];
-      seedData[i*4+1]=i<F?.034+.05*Math.pow(rnd(),3):i<F+FIELD?.05+.08*rnd():.9+1.2*rnd();
-      seedData[i*4+2]=i>=F+FIELD?2:rnd()<.14?1:0;
-      seedData[i*4+3]=rnd();
-    }
-    const geometry=new T.BufferGeometry();
-    geometry.setAttribute('position',new T.BufferAttribute(target,3).setUsage(T.DynamicDrawUsage));
-    geometry.setAttribute('aStart',new T.BufferAttribute(start,3));
-    geometry.setAttribute('aSeed',new T.BufferAttribute(seedData,4));
-    geometry.setAttribute('aArm',new T.BufferAttribute(arm,1));
-    const uniforms={uIntro:{value:0},uSpin:{value:0},uPixel:{value:1},uTime:{value:0},uRatio:{value:renderer.getPixelRatio()},
-      uFocus:{value:10},uDof:{value:1},uNode:{value:new T.Vector3()},uAnchorA:{value:new T.Vector3()},uAnchorB:{value:new T.Vector3()},uBeaconA:{value:0},uBeaconB:{value:0},uFlare:{value:0}};
-    const starMaterial=new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,premultipliedAlpha:true,toneMapped:false,
-      vertexShader:`attribute vec3 aStart;attribute vec4 aSeed;attribute float aArm;
-        uniform float uIntro;uniform float uSpin;uniform float uPixel;uniform float uTime;uniform float uFocus;uniform float uDof;uniform vec3 uNode;uniform vec3 uAnchorA;uniform vec3 uAnchorB;
-        varying float vAlpha;varying float vKind;varying float vSoft;
-        vec3 swirl(vec3 p,vec3 c,float a){vec3 q=p-c;float cs=cos(a),sn=sin(a);return c+vec3(cs*q.x+sn*q.z,q.y,-sn*q.x+cs*q.z);}
-        void main(){
-          bool fibre=aSeed.x<5.,haze=aSeed.z>1.5;
-          // Long phrases: each star travels for a third of the arrival, eased at both ends.
-          float ts=fibre?(uIntro-aSeed.x)/.27:0.,t=clamp(ts,0.,1.);
-          float e=t*t*t*(t*(t*6.-15.)+10.);
-          // Each star breathes in place with its own slow orbit, so nothing is ever still.
-          vec3 drift=vec3(sin(uTime*.21+aSeed.w*40.),cos(uTime*.17+aSeed.w*31.)*.6,cos(uTime*.19+aSeed.w*27.))*.18;
-          vec3 s=uNode+swirl(aStart,vec3(0.),uSpin*(.8+.4*aSeed.w))+drift;
-          vec3 pivot=aArm<.5?uAnchorA:uAnchorB;
-          vec3 goal=fibre?position:s;
-          vec3 p=mix(s,goal,e);
-          // A rising arc and a spiral about the anchor: a leap, then a soft landing.
-          p.y+=sin(3.14159*e)*(.6+.9*aSeed.w)*(fibre?1.:0.);
-          p=swirl(p,pivot,(1.-e)*(1.4+.6*aSeed.w)*(fibre?1.:0.));
-          vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;
-          float px=aSeed.y*(fibre?mix(1.,.72,e):1.)*uPixel/max(.1,-mv.z);
-          // Depth of field: the lens is focused on the node, then on the silk.
-          // Stars off that plane open into soft discs and give up brightness.
-          float coc=haze?0.:abs(-mv.z-uFocus)/max(.1,-mv.z)*uPixel*.0035*uDof;px+=coc;
-          // Near stars swell and soften, like a lens focused beyond them.
-          vSoft=haze?0.:smoothstep(4.,10.,px);
-          gl_PointSize=haze?clamp(px,4.,170.):clamp(px,1.2,fibre?22.:16.);
-          float twinkle=.76+.24*sin(uTime*(.9+aSeed.w*1.4)+aSeed.w*43.);
-          float bloom=smoothstep(.02+aSeed.w*.06,.12+aSeed.w*.06,uIntro);
-          vAlpha=haze?.040*smoothstep(.02,.14,uIntro)*(1.-smoothstep(.36,.62,uIntro))
-            :fibre?twinkle*bloom*(1.-smoothstep(.86,1.,uIntro))*mix(1.,.38,vSoft)*(1.-.92*smoothstep(1.,1.25,ts))/(1.+coc*coc*.02)
-            :.315*twinkle*bloom*(1.-smoothstep(.62,.95,uIntro))/(1.+coc*coc*.02);
-          vKind=aSeed.z;
-        }`,
-      fragmentShader:`varying float vAlpha;varying float vKind;varying float vSoft;
-        void main(){vec2 q=gl_PointCoord*2.-1.;float d=dot(q,q);if(d>1.)discard;
-          float sharp=exp(-d*5.)+exp(-d*28.)*.8,soft=exp(-d*1.8)*(1.-d*.6);
-          float glow=vKind>1.5?exp(-d*2.4)*(1.-d):mix(sharp,soft,vSoft);
-          vec3 c=vKind>1.5?vec3(.26,.36,.62):mix(vec3(.88,.92,1.),vec3(1.,.80,.44),vKind);
-          vec3 o=c*glow*vAlpha;gl_FragColor=vec4(o,min(1.,max(o.r,max(o.g,o.b))));}`});
-    const stars=new T.Points(geometry,starMaterial);stars.frustumCulled=false;scene.add(stars);
-    // Threads. Each landing star draws a short streak along its flight, then
-    // stretches along the weave to its neighbours: one segment down the warp
-    // and one across the weft. Together they lay in the lattice the silk
-    // fills. Two vertices per segment: the star itself, and a trailing end.
-    const selfIds=[],nextIds=[],tStart=[],tSeed=[],tArm=[],tEnd=[];
-    for(let i=0;i<F;i++){
-      const n=fibres[i],x=n%(NX+1),y=(n-x)/(NX+1);
-      for(const weft of [0,1]){
-        const to=weft?(y+stride<=NY?index(x,y+stride):-1):(x+stride<=NX?index(x+stride,y):-1);if(to<0)continue;
-        for(const end of [0,1]){selfIds.push(n);nextIds.push(to);tStart.push(start[i*3],start[i*3+1],start[i*3+2]);tSeed.push(seedData[i*4],seedData[i*4+1],seedData[i*4+2],seedData[i*4+3]);tArm.push(arm[i]);tEnd.push(end,weft);}
-      }
-    }
-    const threadGeometry=new T.BufferGeometry(),threadPos=new Float32Array(selfIds.length*3),threadNext=new Float32Array(selfIds.length*3);
-    threadGeometry.setAttribute('position',new T.BufferAttribute(threadPos,3).setUsage(T.DynamicDrawUsage));
-    threadGeometry.setAttribute('aNext',new T.BufferAttribute(threadNext,3).setUsage(T.DynamicDrawUsage));
-    threadGeometry.setAttribute('aStart',new T.BufferAttribute(new Float32Array(tStart),3));
-    threadGeometry.setAttribute('aSeed',new T.BufferAttribute(new Float32Array(tSeed),4));
-    threadGeometry.setAttribute('aArm',new T.BufferAttribute(new Float32Array(tArm),1));
-    threadGeometry.setAttribute('aEnd',new T.BufferAttribute(new Float32Array(tEnd),2));
-    const threadMaterial=new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,premultipliedAlpha:true,toneMapped:false,
-      vertexShader:`attribute vec3 aStart;attribute vec3 aNext;attribute vec4 aSeed;attribute float aArm;attribute vec2 aEnd;
-        uniform float uIntro;uniform float uSpin;uniform float uTime;uniform vec3 uNode;uniform vec3 uAnchorA;uniform vec3 uAnchorB;
-        varying float vAlpha;varying float vGold;
-        vec3 swirl(vec3 p,vec3 c,float a){vec3 q=p-c;float cs=cos(a),sn=sin(a);return c+vec3(cs*q.x+sn*q.z,q.y,-sn*q.x+cs*q.z);}
-        // The same flight as the star it belongs to.
-        vec3 path(float t){float e=t*t*t*(t*(t*6.-15.)+10.);
-          vec3 drift=vec3(sin(uTime*.21+aSeed.w*40.),cos(uTime*.17+aSeed.w*31.)*.6,cos(uTime*.19+aSeed.w*27.))*.18;
-          vec3 s=uNode+swirl(aStart,vec3(0.),uSpin*(.8+.4*aSeed.w))+drift;
-          vec3 p=mix(s,position,e);p.y+=sin(3.14159*e)*(.6+.9*aSeed.w);
-          return swirl(p,aArm<.5?uAnchorA:uAnchorB,(1.-e)*(1.4+.6*aSeed.w));}
-        void main(){
-          float ts=(uIntro-aSeed.x)/.27;
-          vec3 p=path(clamp(ts-aEnd.x*.024,0.,1.));
-          // Landed: the trailing end travels along the weave to the next crossing.
-          float lay=smoothstep(1.,1.28,ts);
-          if(aEnd.x>.5)p=mix(p,aNext,lay);
-          gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
-          float flight=smoothstep(.04,.2,ts)*(1.-smoothstep(.92,1.04,ts))*(1.-aEnd.y)*.24*(1.-aEnd.x*.9);
-          float laid=lay*(1.-smoothstep(1.16,1.42,ts))*.17*(.4+1.2*aSeed.w);
-          vAlpha=max(flight,laid)*(1.-smoothstep(.95,1.,uIntro));vGold=aSeed.z;
-        }`,
-      fragmentShader:`varying float vAlpha;varying float vGold;
-        void main(){vec3 o=mix(vec3(.92,.94,1.),vec3(1.,.82,.50),.35+.65*vGold)*vAlpha;gl_FragColor=vec4(o,min(1.,max(o.r,max(o.g,o.b))));}`});
-    const threads=new T.LineSegments(threadGeometry,threadMaterial);threads.frustumCulled=false;scene.add(threads);
-    // Beacons: 0 the lead node, 1 the distant second node, 2–3 their nebulae.
+    const uniforms={uHead:{value:0},uFade:{value:0},uTime:{value:0},uRatio:{value:renderer.getPixelRatio()},uView:{value:new T.Vector2(1,1)},
+      uAnchorA:{value:new T.Vector3()},uAnchorB:{value:new T.Vector3()},uSources:{value:new T.Vector2(...sources)},uTips:{value:[0,1,2,3].map(()=>new T.Vector4())},uBeaconA:{value:0},uBeaconB:{value:0}};
+    // The strand rides the living cloth as short rounded segments, a few
+    // pixels wide at any distance. Each pixel measures its own distance to the
+    // line, so sharp turns at the fittings stay clean. The brightest segment
+    // wins where two meet; nothing doubles up.
+    const strandGeometry=new T.BufferGeometry(),from=new Float32Array((SEG-1)*12),to=new Float32Array((SEG-1)*12),shape=new Float32Array((SEG-1)*12),order=[];
+    for(let i=0;i<SEG-1;i++){for(let k=0;k<4;k++)shape.set([i/(SEG-1),k&1?1:-1,k&2?1:-1],(i*4+k)*3);order.push(i*4,i*4+1,i*4+2,i*4+1,i*4+3,i*4+2);}
+    strandGeometry.setAttribute('position',new T.BufferAttribute(from,3).setUsage(T.DynamicDrawUsage));
+    strandGeometry.setAttribute('aTo',new T.BufferAttribute(to,3).setUsage(T.DynamicDrawUsage));
+    strandGeometry.setAttribute('aShape',new T.BufferAttribute(shape,3));strandGeometry.setIndex(order);
+    const strandMaterial=new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,depthTest:false,side:T.DoubleSide,premultipliedAlpha:true,toneMapped:false,
+      blending:T.CustomBlending,blendEquation:T.MaxEquation,blendSrc:T.OneFactor,blendDst:T.OneFactor,
+      vertexShader:`attribute vec3 aTo;attribute vec3 aShape;uniform vec2 uView;uniform float uRatio;varying float vAt;varying vec2 vPoint;varying vec2 vFrom;varying vec2 vTo;
+        void main(){mat4 m=projectionMatrix*modelViewMatrix;vec4 a=m*vec4(position,1.),b=m*vec4(aTo,1.);
+          vec2 p=a.xy/max(a.w,.02)*uView*.5,q=b.xy/max(b.w,.02)*uView*.5,d=q-p;float l=length(d);d=l>.001?d/l:vec2(1.,0.);
+          float pad=22.*uRatio;vec2 at=(aShape.y<0.?p-d*pad:q+d*pad)+vec2(-d.y,d.x)*aShape.z*pad;
+          gl_Position=vec4(at/(uView*.5),0.,1.);vAt=aShape.x;vPoint=at/uRatio;vFrom=p/uRatio;vTo=q/uRatio;}`,
+      fragmentShader:`uniform float uHead;uniform float uFade;uniform vec2 uSources;varying float vAt;varying vec2 vPoint;varying vec2 vFrom;varying vec2 vTo;
+        void main(){vec2 line=vTo-vFrom;float along=clamp(dot(vPoint-vFrom,line)/max(dot(line,line),.0001),0.,1.),x=length(vPoint-vFrom-line*along);
+          float at=vAt+along/${SEG-1}.,behind=uHead-min(abs(at-uSources.x),abs(at-uSources.y));if(behind<0.)discard;
+          float ends=smoothstep(0.,.05,vAt)*smoothstep(1.,.93,vAt),young=exp(-max(behind,0.)*13.);
+          float core=exp(-x*x*1.15),halo=(exp(-x*x*.055)*.13+exp(-x*.30)*.075)*smoothstep(22.,14.,x);
+          vec3 c=(vec3(1.,.67,.24)*core*(.95+1.5*young)+vec3(1.,.50,.10)*halo*(.8+1.9*young))*ends*uFade;
+          gl_FragColor=vec4(c,min(1.,max(c.r,max(c.g,c.b))));}`});
+    const strand=new T.Mesh(strandGeometry,strandMaterial);strand.frustumCulled=false;strand.renderOrder=3;scene.add(strand);
+    // Points of light: the two gold fittings, then the four travelling tips
+    // that leave them. No rays and no sparkle.
     const beaconGeometry=new T.BufferGeometry();
-    beaconGeometry.setAttribute('position',new T.BufferAttribute(new Float32Array(12),3));
-    beaconGeometry.setAttribute('aKind',new T.BufferAttribute(new Float32Array([0,1,2,3]),1));
+    beaconGeometry.setAttribute('position',new T.BufferAttribute(new Float32Array(18),3));
+    beaconGeometry.setAttribute('aKind',new T.BufferAttribute(new Float32Array([0,1,2,3,4,5]),1));
     const beaconMaterial=new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,depthTest:false,premultipliedAlpha:true,toneMapped:false,
-      vertexShader:`attribute float aKind;uniform float uRatio;uniform float uTime;uniform float uBeaconA;uniform float uBeaconB;uniform float uFlare;uniform float uIntro;uniform vec3 uAnchorA;uniform vec3 uAnchorB;
-        varying float vKind;varying float vAlpha;varying float vFlare;
-        void main(){bool b=aKind==1.||aKind==3.;vec3 p=b?uAnchorB:uAnchorA;
-          vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;vKind=aKind;vFlare=b?uFlare:0.;
-          float pulse=.86+.14*sin(uTime*1.1+aKind*2.);
-          gl_PointSize=(aKind<1.5?(aKind<.5?52.:42.+40.*uFlare):560.)*uRatio;
-          vAlpha=aKind<.5?uBeaconA*pulse:aKind<1.5?uBeaconB*pulse*(1.+.9*uFlare)
-            :(aKind<2.5?.22*smoothstep(0.,.10,uIntro)*(1.-smoothstep(.5,.9,uIntro)):.16*uBeaconB*(1.-smoothstep(.75,.95,uIntro)));}`,
-      fragmentShader:`varying float vKind;varying float vAlpha;varying float vFlare;
-        void main(){vec2 q=gl_PointCoord*2.-1.;float d=dot(q,q);if(d>1.)discard;
-          vec3 c;
-          if(vKind<1.5){float core=exp(-d*110.),halo=exp(-d*10.)*.34+exp(-d*3.)*.08;c=vec3(1.,.95,.82)*core*4.+vec3(1.,.76,.36)*halo;
-            float glint=(exp(-abs(q.y)*60.)*exp(-abs(q.x)*3.5)+exp(-abs(q.x)*60.)*exp(-abs(q.y)*3.5))*vFlare*.55;c+=vec3(1.,.90,.70)*glint;}
-          else c=vec3(.20,.32,.60)*exp(-d*3.2)*(1.-d);
+      vertexShader:`attribute float aKind;uniform float uRatio;uniform float uBeaconA;uniform float uBeaconB;uniform vec3 uAnchorA;uniform vec3 uAnchorB;uniform vec4 uTips[4];
+        varying float vAlpha;varying float vOrb;
+        void main(){int k=int(aKind-1.5);vec4 tip=uTips[k<0?0:k];vec3 p=aKind<.5?uAnchorA:aKind<1.5?uAnchorB:tip.xyz;vOrb=aKind<1.5?1.:0.;
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+          vAlpha=aKind<.5?uBeaconA:aKind<1.5?uBeaconB:tip.w;
+          gl_PointSize=(vOrb>.5?150.:64.)*uRatio;}`,
+      fragmentShader:`varying float vAlpha;varying float vOrb;
+        void main(){vec2 q=gl_PointCoord*2.-1.;float d=dot(q,q);if(d>1.)discard;float edge=(1.-d)*(1.-d);
+          // An orb kindles from a deep ember to warm white, and warms the air near it.
+          float heat=smoothstep(.15,1.,vAlpha);
+          vec3 orb=mix(vec3(1.,.42,.08),vec3(1.,.88,.62),heat)*exp(-d*620.)*3.4+vec3(1.,.58,.17)*(exp(-d*70.)*.42+exp(-d*14.)*.11+exp(-d*3.4)*.035)*edge;
+          vec3 c=mix(vec3(1.,.86,.60)*exp(-d*110.)*2.2+vec3(1.,.60,.18)*(exp(-d*12.)*.28+exp(-d*3.)*.05)*edge,orb,vOrb);
           vec3 o=c*vAlpha;gl_FragColor=vec4(o,min(1.,max(o.r,max(o.g,o.b))));}`});
     const beacons=new T.Points(beaconGeometry,beaconMaterial);beacons.frustumCulled=false;beacons.renderOrder=-1;scene.add(beacons);
-    return {stars,beacons,threads,threadGeometry,threadMaterial,selfIds,nextIds,geometry,beaconGeometry,material:starMaterial,beaconMaterial,uniforms,fibres,anchors,lead,t:0,rate:1,revealed:false,unveiled:false};
+    const anchors=anchorIds.map(n=>new T.Vector3().fromArray(rest,n*3)),lead=anchors[0].y>=anchors[1].y?0:1;
+    return {strand,strandGeometry,strandMaterial,beacons,beaconGeometry,beaconMaterial,uniforms,anchors,lead,t:0,rate:1,revealed:false,unveiled:false};
   }
   const voidColor=new T.Color('#0c1834'),navyColor=new T.Color('#1d2f4e'),homeTarget=new T.Vector3(0,.10,0);
-  // Phones arrive faster: the whole intro rests in about 12 s instead of 18.
-  const GALAXY_SECONDS=matchMedia('(max-width:700px)').matches?8.8:13;
+  const GALAXY_SECONDS=8;
   function hurryGalaxy(){if(galaxy&&galaxy.t<.97)galaxy.rate=Math.max(galaxy.rate,(1-galaxy.t)*GALAXY_SECONDS/1.4);}
-  // "introducing": one italic word, surfacing and dissolving mid-drift.
-  const overture=document.createElement('p');overture.className='lumen-overture';overture.textContent='introducing';overture.setAttribute('aria-hidden','true');section.append(overture);
   const titleCard=section.querySelector('.fabric-title');
+  const strandPoints=new Float32Array(SEG*3);
+  function layStrand(g){
+    const m=rig.matrixWorld.elements;
+    for(let i=0;i<SEG;i++){
+      const q=leadPath[i],x=Math.min(.999999,Math.max(0,q.x))*NX,y=Math.min(.999999,Math.max(0,q.y))*NY,c=Math.floor(x),w=Math.floor(y),s=x-c,t=y-w,n=index(c,w);
+      let X=0,Y=0,Z=0;for(const [k,f] of [[n,(1-s)*(1-t)],[n+1,s*(1-t)],[n+NX+1,(1-s)*t],[n+NX+2,s*t]]){X+=positions[k*3]*f;Y+=positions[k*3+1]*f;Z+=positions[k*3+2]*f;}
+      strandPoints[i*3]=m[0]*X+m[4]*Y+m[8]*Z+m[12];strandPoints[i*3+1]=m[1]*X+m[5]*Y+m[9]*Z+m[13];strandPoints[i*3+2]=m[2]*X+m[6]*Y+m[10]*Z+m[14];
+    }
+    // A drawn thread, not a contour: ease out the small folds, but keep the
+    // line fixed to both gold fittings.
+    const held=anchorIds.map(n=>{let best=0,near=Infinity;for(let i=0;i<SEG;i++){const d=Math.hypot(leadPath[i].x-uv[n*2],leadPath[i].y-uv[n*2+1]);if(d<near){near=d;best=i;}}
+      const x=positions[n*3],y=positions[n*3+1],z=positions[n*3+2];strandPoints.set([m[0]*x+m[4]*y+m[8]*z+m[12],m[1]*x+m[5]*y+m[9]*z+m[13],m[2]*x+m[6]*y+m[10]*z+m[14]],best*3);return best;});
+    // The cloth gathers tightly under each fitting; the strand passes straight over it.
+    for(const h of held)for(const side of [-1,1]){const from=h+side*15;if(from<0||from>=SEG)continue;
+      for(let j=1;j<15;j++){const f=j/15;for(let axis=0;axis<3;axis++)strandPoints[(h+side*j)*3+axis]=strandPoints[h*3+axis]*(1-f)+strandPoints[from*3+axis]*f;}}
+    for(let pass=0;pass<48;pass++)for(let axis=0;axis<3;axis++){let last=strandPoints[axis];for(let i=1;i<SEG-1;i++){const here=strandPoints[i*3+axis];if(!held.includes(i))strandPoints[i*3+axis]=last*.25+here*.5+strandPoints[i*3+3+axis]*.25;last=here;}}
+    const {position,aTo}=g.strandGeometry.attributes;
+    for(let i=0;i<SEG-1;i++)for(let k=0;k<4;k++)for(let axis=0;axis<3;axis++){position.array[(i*4+k)*3+axis]=strandPoints[i*3+axis];aTo.array[(i*4+k)*3+axis]=strandPoints[i*3+3+axis];}
+    position.needsUpdate=aTo.needsUpdate=true;
+  }
   function advanceGalaxy(dt){
     const g=galaxy;g.t=Math.min(1,g.t+dt*g.rate/GALAXY_SECONDS);
-    const u=g.t,ease=x=>x*x*x*(x*(x*6-15)+10),U=g.uniforms;
+    window.oslOpening=g.t*GALAXY_SECONDS;
+    const u=g.t,ease=x=>x*x*x*(x*(x*6-15)+10),part=(a,b)=>ease(T.MathUtils.clamp((u-a)/(b-a),0,1)),U=g.uniforms;
     if(portraitLift)mobileFrame(T.MathUtils.smootherstep(u,.35,.92));
-    U.uIntro.value=u;U.uSpin.value+=dt*.05*(1-u*.8);U.uTime.value+=dt;
-    U.uPixel.value=height*renderer.getPixelRatio()*.5*camera.projectionMatrix.elements[5];
-    rig.updateWorldMatrix(true,false);
-    const node=g.anchors[g.lead].clone().applyMatrix4(rig.matrixWorld);
-    U.uNode.value.copy(node);
+    U.uTime.value+=dt;U.uRatio.value=renderer.getPixelRatio();U.uView.value.set(width*renderer.getPixelRatio(),height*renderer.getPixelRatio());
+    rig.updateWorldMatrix(true,false);layStrand(g);
     U.uAnchorA.value.copy(g.anchors[g.lead]).applyMatrix4(rig.matrixWorld);U.uAnchorB.value.copy(g.anchors[1-g.lead]).applyMatrix4(rig.matrixWorld);
-    const target=g.geometry.attributes.position.array,m=rig.matrixWorld.elements;
-    for(let i=0;i<g.fibres.length;i++){const n=g.fibres[i]*3,x=positions[n],y=positions[n+1],z=positions[n+2];
-      target[i*3]=m[0]*x+m[4]*y+m[8]*z+m[12];target[i*3+1]=m[1]*x+m[5]*y+m[9]*z+m[13];target[i*3+2]=m[2]*x+m[6]*y+m[10]*z+m[14];}
-    g.geometry.attributes.position.needsUpdate=true;
-    // The thread ends follow the living cloth too.
-    const threadPos=g.threadGeometry.attributes.position.array,threadNext=g.threadGeometry.attributes.aNext.array;
-    for(let j=0;j<g.selfIds.length;j++){
-      let n=g.selfIds[j]*3,x=positions[n],y=positions[n+1],z=positions[n+2];
-      threadPos[j*3]=m[0]*x+m[4]*y+m[8]*z+m[12];threadPos[j*3+1]=m[1]*x+m[5]*y+m[9]*z+m[13];threadPos[j*3+2]=m[2]*x+m[6]*y+m[10]*z+m[14];
-      n=g.nextIds[j]*3;x=positions[n];y=positions[n+1];z=positions[n+2];
-      threadNext[j*3]=m[0]*x+m[4]*y+m[8]*z+m[12];threadNext[j*3+1]=m[1]*x+m[5]*y+m[9]*z+m[13];threadNext[j*3+2]=m[2]*x+m[6]*y+m[10]*z+m[14];
-    }
-    g.threadGeometry.attributes.position.needsUpdate=true;g.threadGeometry.attributes.aNext.needsUpdate=true;
+    // First the two orbs kindle. Then light runs out of both of them at once,
+    // down every side; the inner pair meet in the valley.
+    U.uBeaconA.value=T.MathUtils.smoothstep(u,.010,.105);U.uBeaconB.value=T.MathUtils.smoothstep(u,.045,.140);
+    const head=T.MathUtils.clamp((u-.145)/.255,0,1),drawn=.47*head*head*(3-2*head)*(.55+.45*head);
+    U.uHead.value=head>0?drawn:-1;U.uFade.value=1-part(.55,.82);
+    const [far,main]=sources[0]<sources[1]?sources:[sources[1],sources[0]],middle=(main-far)/2;
+    [[far,-1,far],[far,1,middle],[main,-1,middle],[main,1,1-main]].forEach(([from,way,room],i)=>{
+      const reach=(from+way*Math.min(drawn,room))*(SEG-1),k=Math.max(0,Math.min(SEG-2,Math.floor(reach))),tip=U.uTips.value[i];
+      galaxyClose.fromArray(strandPoints,k*3).lerp(tipNext.fromArray(strandPoints,k*3+3),T.MathUtils.clamp(reach-k,0,1));
+      tip.set(galaxyClose.x,galaxyClose.y,galaxyClose.z,head>0?T.MathUtils.smoothstep(drawn,.0,.03)*(1-T.MathUtils.smoothstep(drawn,room*.80,room*1.06)):0);
+    });
+    const leave=1-T.MathUtils.smoothstep(u,.80,.96);U.uBeaconA.value*=leave;U.uBeaconB.value*=leave;
     material.uniforms.uArrive.value=u;
-    U.uFocus.value=camera.position.distanceTo(controls.target);U.uDof.value=1-ease(T.MathUtils.clamp((u-.55)/.35,0,1));
-    U.uBeaconA.value=T.MathUtils.smoothstep(u,0,.05)*(1-T.MathUtils.smoothstep(u,.86,.98));
-    const kindle=T.MathUtils.smoothstep(u,.60,.66);
-    U.uBeaconB.value=kindle*(1-T.MathUtils.smoothstep(u,.88,.98));
-    U.uFlare.value=kindle*(1-T.MathUtils.smoothstep(u,.66,.80));
-    material.uniforms.uReveal.value=ease(T.MathUtils.clamp((u-.66)/.26,0,1));
-    sky.dusk.value=ease(T.MathUtils.clamp((u-.50)/.44,0,1));
+    material.uniforms.uReveal.value=part(.48,.92);
+    sky.dusk.value=part(.34,.92);
     clearColor.copy(voidColor).lerp(navyColor,sky.dusk.value);renderer.setClearColor(clearColor);
-    // One continuous glide: from far above and to the side, through the field,
-    // into the approved pose. No holds, no cuts.
+    // One continuous pull-back, from close beside the strand to the approved pose.
     controls.maxDistance=Infinity;
-    const k=ease(T.MathUtils.clamp(u/.96,0,1));
-    controls.target.copy(node).lerp(homeTarget,ease(T.MathUtils.clamp((u-.25)/.70,0,1)));
+    const k=ease(T.MathUtils.clamp((u+.10)/1.07,0,1));
+    galaxyClose.copy(U.uAnchorA.value).lerp(U.uAnchorB.value,.52);galaxyClose.y-=.42;
+    controls.target.copy(galaxyClose).lerp(homeTarget,k);
     const home=new T.Spherical().setFromVector3(direction.clone().multiplyScalar(homeDistance));
-    home.theta+=(1-k)*1.05;home.phi=T.MathUtils.clamp(home.phi-(1-k)*.55,.2,Math.PI-.22);home.radius*=1+(1-k)*1.5;
+    home.theta+=(1-k)*.62;home.phi=T.MathUtils.clamp(home.phi+(1-k)*.10,.2,Math.PI-.22);home.radius*=1-(1-k)*.56;
     camera.position.copy(controls.target).add(new T.Vector3().setFromSpherical(home));
-    // The overture word: in with the bloom, out before the stars descend.
-    const word=T.MathUtils.smoothstep(u,.10,.21)*(1-T.MathUtils.smoothstep(u,.34,.45));
-    overture.style.opacity=word.toFixed(3);
-    overture.style.filter=`blur(${((1-word)*7).toFixed(2)}px)`;
-    overture.style.letterSpacing=`${(.10+(1-T.MathUtils.smoothstep(u,.10,.30))*.10).toFixed(3)}em`;
-    // The name rises once the fabric is mostly formed.
-    if(u>=.84&&!g.unveiled){g.unveiled=true;unveilTitle();}
-    if(u>=.93&&!g.revealed){g.revealed=true;revealPage();}
+    if(u>=.74&&!g.unveiled){g.unveiled=true;unveilTitle();}
+    if(u>=.88&&!g.revealed){g.revealed=true;revealPage();}
     if(u>=1)finishGalaxy();
   }
+  const galaxyClose=new T.Vector3(),tipNext=new T.Vector3();
   function unveilTitle(){
     if(!titleCard)return;
     titleCard.classList.add('is-unveiling');
@@ -1698,22 +1973,23 @@ function mount(T,OrbitControls){
   function revealPage(){
     const enter=[{opacity:0,transform:'translate3d(0,12px,0)'},{opacity:1,transform:'translate3d(0,0,0)'}];
     const header=document.querySelector('.site-header');
-    [...section.querySelectorAll('.copy > :not(.fabric-title)')].forEach((el,i)=>el.animate(enter,{duration:1600,delay:900+i*260,easing:'cubic-bezier(.16,.76,.18,1)',fill:'both'}));
-    header?.animate([{opacity:0},{opacity:1}],{duration:1600,delay:1400,easing:'ease-out',fill:'both'});
-    pause?.animate([{opacity:0},{opacity:1}],{duration:1200,delay:1700,easing:'ease-out',fill:'both'});
+    [...section.querySelectorAll('.copy > :not(.fabric-title)')].forEach((el,i)=>el.animate(enter,{duration:1100,delay:120+i*140,easing:'cubic-bezier(.16,.76,.18,1)',fill:'both'}));
+    header?.animate([{opacity:0},{opacity:1}],{duration:1100,delay:250,easing:'ease-out',fill:'both'});
+    pause?.animate([{opacity:0},{opacity:1}],{duration:1000,delay:500,easing:'ease-out',fill:'both'});
+    document.querySelector('.silk-skip')?.remove();
     html.classList.remove('ai-intro');
   }
   function finishGalaxy(){
     const g=galaxy;galaxy=null;
+    window.oslOpening=null;
     if(!g.unveiled)unveilTitle();
     if(!g.revealed)revealPage();
     material.uniforms.uArrive.value=-1;
-    scene.remove(g.stars,g.beacons,g.threads);g.threadGeometry.dispose();g.threadMaterial.dispose();g.geometry.dispose();g.beaconGeometry.dispose();g.material.dispose();g.beaconMaterial.dispose();
+    scene.remove(g.strand,g.beacons);g.strandGeometry.dispose();g.strandMaterial.dispose();g.beaconGeometry.dispose();g.beaconMaterial.dispose();
     document.querySelector(".silk-skip")?.remove();
-    overture.remove();
     material.uniforms.uReveal.value=1;clearColor.copy(navyColor);renderer.setClearColor(clearColor);sky.dusk.value=1;
     controls.target.copy(homeTarget);controls.maxDistance=homeDistance*1.35;
-    arrival=null;showInvite(2600);
+    arrival=null;showInvite(1800);
   }
   if(html.classList.contains('ai-intro')){
     if(reduced.matches)html.classList.remove('ai-intro');

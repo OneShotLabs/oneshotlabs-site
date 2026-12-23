@@ -4,10 +4,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const read = p => fs.readFileSync(path.join(root, p), 'utf8');
-test('Fabric publishes nine archived chapters and the approved model history', () => {
+test('Fabric publishes ten archived chapters and the approved model history', () => {
   const html = read('musings/the-fabric/index.html');
   const frames=(html.match(/class="frame"/g) || []).length;
-  assert.equal(frames,9);
+  assert.equal(frames,10);
   assert.equal((html.match(/data-slide="/g) || []).length, frames);
   assert.match(html, new RegExp(`${frames} of ${frames}:`));
   assert.match(html, /October 27, 2026 · live site capture/);
@@ -35,11 +35,12 @@ test('Fabric timeline preserves the earlier slides and opens the December chapte
   const html = read('musings/the-fabric/index.html');
   const ids = Array.from(html.matchAll(/id="phase-(\d+)"/g), m => Number(m[1]));
   const tabs = Array.from(html.matchAll(/data-slide="(\d+)"/g), m => Number(m[1])+1);
-  assert.deepEqual(ids, [1,2,3,4,5,6,7,8,9]);
+  assert.deepEqual(ids, [1,2,3,4,5,6,7,8,9,10]);
   assert.deepEqual(tabs, ids);
   assert.match(html, /08-fabric-rewoven-2026-11-09.png/);
   assert.match(html, /09-fabric-in-motion-2026-12-13.png/);
-  assert.match(html, /9 of 9: A thread of light/);
+  assert.match(html, /9 of 10: A thread of light/);
+  assert.match(html, /10 of 10: Between the threads/);
   assert.match(html, /AUG — DEC 2026/);
   assert.doesNotMatch(read('assets/fabric-feature/slideshow-next.js'), /createElement\('figure'\)/);
 });

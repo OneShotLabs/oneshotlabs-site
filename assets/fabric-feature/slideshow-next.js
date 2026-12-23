@@ -1,4 +1,4 @@
-/* The article owns all nine chapters. Keep the travelling light aligned
+/* The article owns every chapter. Keep the travelling light aligned
    with the active chapter as readers swipe or use the timeline. */
 (()=>{
  const light=document.createElement('span');

@@ -8,7 +8,7 @@ const require=createRequire(import.meta.url);
 const {generateSeo}=require('./lib/site-seo.cjs');
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const output=path.join(root,'dist');
-const exclude=new Set(['.git','.netlify','node_modules','work','outputs','dist','.DS_Store']);
+const exclude=new Set(['.git','.netlify','node_modules','work','outputs','dist','.DS_Store','FABRIC-MODEL-UPDATE.md']);
 fs.rmSync(output,{recursive:true,force:true});fs.mkdirSync(output,{recursive:true});
 for(const name of fs.readdirSync(root)) {
   if(exclude.has(name)||name.startsWith('.env'))continue;

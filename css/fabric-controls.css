@@ -1,0 +1,202 @@
+/* The Fabric's own controls: the photo rail, the light, the movement and the
+   version dial. Small, quiet, and off the silk. */
+.fabric-lens{--photo:50px;position:absolute;right:5vw;top:max(128px,15.5vh);z-index:8;display:grid;justify-items:center;gap:16px;width:62px;transition:opacity .9s ease,visibility .9s}
+.fabric-lens button{display:block;padding:0;border:0;background:none;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.fabric-lens img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover;background:#16264a;pointer-events:none}
+.lens-name{margin:0;font:500 12px/1.2 "Barlow Condensed",Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase;white-space:nowrap;color:#ebce94;text-shadow:0 1px 4px #061228}
+.lens-track{--at:0;position:relative;display:grid;gap:18px;touch-action:none}
+.lens-line{position:absolute;left:50%;top:calc(var(--photo)/2);bottom:calc(var(--photo)/2);width:1px;background:#d8b46a70}
+.lens-track button{position:relative;width:var(--photo);height:var(--photo);box-shadow:0 0 0 1px #f3e2bb59,0 6px 18px #04091899;transition:box-shadow .5s,transform .5s}
+.lens-track button:hover{box-shadow:0 0 0 1px #ffe3ac,0 6px 18px #040918aa;transform:scale(1.05)}
+.lens-track button[aria-pressed=true]{box-shadow:0 0 0 3px #0c1834,0 0 0 4px #ffdf99,0 0 18px #ffc86a40}
+.lens-bead{position:absolute;left:50%;top:calc(var(--photo)/2 + var(--at)*(100% - var(--photo)));width:44px;height:28px;transform:translate(-50%,-50%);cursor:grab;opacity:0;transition:opacity .5s;outline:0;touch-action:none}
+.lens-bead::after{content:"";position:absolute;inset:0;margin:auto;width:11px;height:11px;border-radius:50%;background:#ffdf99;box-shadow:0 0 0 3px #0c1834cc,0 0 12px #ffc86a}
+.fabric[data-silk=explore] .lens-bead,.lens-bead:focus-visible{opacity:1}
+.lens-track:has(button[aria-pressed=true]) .lens-bead:not(:focus-visible):not(:active){opacity:0}
+.lens-bead:focus-visible::after{outline:1px solid #ffdf99;outline-offset:5px}
+.is-sliding .lens-bead{cursor:grabbing}
+.fabric-lens .silk-lights{position:relative;display:grid;justify-items:center;gap:10px;padding-top:18px;opacity:1;visibility:visible}
+.fabric-lens .silk-lights::before{content:"";position:absolute;top:0;left:50%;width:26px;height:1px;margin-left:-13px;background:#d8b46a70}
+.fabric-lens .silk-lights button{position:relative;width:32px;height:32px;box-shadow:0 0 0 1px #f3e2bb59;transition:box-shadow .5s}
+.fabric-lens .silk-lights button::after{content:"";position:absolute;inset:-6px}
+.fabric-lens .silk-lights button:hover{box-shadow:0 0 0 1px #ffe3ac}
+.fabric-lens .silk-lights button[aria-pressed=true]{box-shadow:0 0 0 2px #0c1834,0 0 0 3px #ffdf99}
+.fabric-lens :is(button,.lens-bead):focus-visible,.fabric-dial :focus-visible,.version-stage :focus-visible{outline:1px solid #ffdf99;outline-offset:5px}
+.fabric[data-silk=film] .fabric-lens,.ai-intro .fabric-lens,.exploring-system .fabric-lens,.fabric-archive .fabric-lens{opacity:0;visibility:hidden;pointer-events:none}
+.fabric[data-silk=after] .fabric-lens{transition-delay:1.6s}
+.fabric[data-silk=explore] .lens-name,.fabric[data-silk=after] .lens-name{opacity:0}
+.lens-name{transition:opacity .6s}
+
+.silk-motion{pointer-events:auto;display:flex;align-items:center;gap:12px;color:#e8e6df;text-shadow:0 1px 10px #0a1532,0 0 2px #0a1532;transition:opacity .8s}
+.silk-motion input{--fill:50%;appearance:none;-webkit-appearance:none;width:clamp(90px,11vw,150px);height:28px;margin:0;background:none;cursor:pointer;outline-offset:4px}
+.silk-motion input::-webkit-slider-runnable-track{height:1px;background:linear-gradient(90deg,#ffdf99 var(--fill),#f6f1e680 0)}
+.silk-motion input::-moz-range-track{height:1px;background:linear-gradient(90deg,#ffdf99 var(--fill),#f6f1e680 0)}
+.silk-motion input::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;margin-top:-6px;border-radius:50%;background:#ffdf99;box-shadow:0 0 0 3px #0c1834aa}
+.silk-motion input::-moz-range-thumb{width:13px;height:13px;border:0;border-radius:50%;background:#ffdf99;box-shadow:0 0 0 3px #0c1834aa}
+.silk-motion input:focus-visible{outline:1px solid #ffdf99}
+.fabric[data-silk=film] .silk-motion{display:none}
+
+/* The dial */
+.fabric-dial{position:absolute;right:5vw;bottom:76px;z-index:9;display:flex;align-items:center;gap:18px;color:#f6f0e4;transition:opacity .9s ease,visibility .9s}
+.exploring-system .fabric-dial{display:none}
+.ai-intro .fabric-dial{opacity:0;visibility:hidden}
+.silk-shot .fabric-dial{opacity:0;visibility:hidden}
+.dial-label{text-align:right;text-shadow:0 1px 4px #061228,0 0 14px #081933}
+.dial-label p{margin:0}
+.dial-date{font:500 12px/1.4 "Barlow Condensed",Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#ebce94}
+.dial-title{font:400 22px/1.25 "Bodoni Moda",Georgia,serif;color:#fff9ee}
+.dial-model{font:400 14px/1.45 "Source Sans 3",sans-serif;color:#d5dcea}
+.dial-set{display:flex;align-items:center;gap:2px}
+.dial-step{width:32px;height:44px;padding:0;border:0;background:none;color:#ebce94;font:300 25px/1 Inter,sans-serif;cursor:pointer}
+.dial-step:hover{color:#fff}.dial-step:disabled{opacity:.25;cursor:default}
+.dial{position:relative;width:104px;height:104px;border-radius:50%;cursor:grab;touch-action:none;background:radial-gradient(circle,#0c1834f2 60%,#0c1834b8)}
+.dial:active{cursor:grabbing}
+.dial svg{position:absolute;inset:0;overflow:visible}
+.dial-ring{fill:none;stroke:#d8b46a59;stroke-width:.6}
+.dial line{stroke:#f3e2bb80;stroke-width:1.1;stroke-linecap:round;transition:stroke .4s}
+.dial line.is-past{stroke:#d3a452}.dial line.is-on{stroke:#ffe3ac;stroke-width:2}
+.dial-hand{transition:transform .55s cubic-bezier(.3,.7,.2,1)}.dial-hand path{fill:#ffdf99}
+.dial-photo{position:absolute;inset:16%;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#0c1834;box-shadow:0 0 0 1px #f3e2bb33;pointer-events:none}
+.dial-photo img{width:100%;height:100%;object-fit:cover;object-position:52% 40%}
+.dial-photo b{font:500 16px/1 ui-monospace,Menlo,monospace;color:#ffdf99}
+
+/* Earlier versions, playing */
+.version-stage{position:absolute;inset:0;z-index:5;overflow:hidden;opacity:0;transition:opacity 1s ease;background:#0c1834}
+.version-stage.is-in{opacity:1}.version-stage[hidden]{display:none}
+.version-layer{position:absolute;inset:0;background:var(--ground);opacity:0;transform:translate3d(calc(var(--way,-1)*2.5%),0,0) scale(1.02);transition:opacity 1s ease,transform 1.5s cubic-bezier(.2,.7,.2,1)}
+.version-layer.is-in{opacity:1;transform:none}
+.version-film{position:absolute;inset:0}
+.fabric .version-film video{width:100%;height:100%;object-fit:cover;display:block;opacity:1}
+/* The early, light-coloured studies hang in the night as prints. */
+.is-print{background:#0c1834}
+.is-print .version-film{inset:auto;right:5vw;top:clamp(120px,17vh,180px);width:min(62vw,calc((100vh - 390px)*16/9));aspect-ratio:16/9;box-shadow:0 0 0 1px #d8b46a66,0 30px 80px #04091899}
+.version-shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(#0c1834d9,#0c183400 15%),linear-gradient(20deg,#0c1834e6 8%,#0c183400 46%)}
+.version-layer pre{position:absolute;right:7vw;top:50%;width:min(780px,56vw);transform:translateY(-54%);margin:0;font:400 clamp(13px,1.15vw,17px)/1.95 ui-monospace,SFMono-Regular,Menlo,monospace;color:#e9e2d2;white-space:pre-wrap}
+.version-terminal{position:absolute;right:7vw;top:17vh;width:min(780px,56vw);margin:0;font:500 12px/1.4 "Barlow Condensed",Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#ebce94}
+.version-layer .cursor{color:#ffdf99}
+.version-copy{position:absolute;left:5vw;bottom:clamp(70px,11vh,110px);width:min(400px,80vw);color:#f2f4fa}
+.version-copy.is-in{animation:version-in 1.1s .15s ease both}
+@keyframes version-in{from{opacity:0;transform:translateY(10px)}}
+.version-meta{margin:0 0 8px;font:500 13px/1.4 "Barlow Condensed",Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#ebce94}
+.version-copy h2{margin:0 0 10px;font:400 clamp(32px,3.5vw,52px)/1.08 "Bodoni Moda",Georgia,serif;letter-spacing:-.015em;color:#fffaf0;text-wrap:balance}
+.version-note{margin:0 0 20px;font:400 18px/1.5 "Source Sans 3",sans-serif;text-wrap:pretty}
+.version-links{display:flex;flex-wrap:wrap;gap:6px 26px}
+.version-links :is(a,button){padding:0 0 4px;min-height:40px;display:inline-flex;align-items:center;border:0;border-bottom:1px solid #d8b46a;background:none;color:inherit;font:400 16px/1.3 "Source Sans 3",sans-serif;text-decoration:none;cursor:pointer}
+.version-links button{color:#ffdf99}
+.fabric-archive .dial-label{display:none}
+body.fabric-archive :is(.fabric .copy,.lumen-invite,.ai-next,.ai-rail,.fabric .motion-toggle){opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+
+@media(max-width:1040px){.dial-label{display:none}}
+@media(max-height:720px) and (min-width:701px){.fabric-lens{--photo:40px;top:112px;gap:10px}.lens-track{gap:12px}.fabric-lens .silk-lights{gap:7px;padding-top:12px}.fabric-lens .silk-lights button{width:26px;height:26px}.dial{width:88px;height:88px}}
+@media(max-width:700px),(max-height:500px) and (max-width:960px){
+ .fabric-lens{--photo:44px;right:16px;top:112px;width:auto;gap:12px}
+ .fabric-lens .lens-name{display:none}
+ .lens-track{gap:12px}
+ .fabric:not([data-silk]) .silk-lights,.fabric[data-silk=""] .silk-lights{display:none}
+ .fabric-lens .silk-lights{gap:8px;padding-top:14px}
+ .fabric-dial{right:auto;left:14px;top:112px;bottom:auto}
+ .dial{width:72px;height:72px}.dial-step,.dial-label{display:none}
+ .silk-motion{gap:9px;font-size:14px}.silk-motion input{width:82px}
+ .fabric-archive .dial-step{display:block}.fabric-archive .fabric-dial{left:50%;top:auto;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%)}
+ .fabric-archive .dial{width:92px;height:92px}
+ .version-film{inset:60px 0 auto;height:54%}.fabric .version-film video{object-position:var(--phone) 50%}
+ .is-print .version-film{left:20px;right:20px;top:132px;width:auto;height:auto}
+ .version-layer:not(.is-print) .version-film{-webkit-mask-image:linear-gradient(transparent,#000 8%,#000 80%,transparent);mask-image:linear-gradient(transparent,#000 8%,#000 80%,transparent)}
+ .version-shade{background:linear-gradient(#0c1834d9,#0c183400 15%)}
+  .version-layer pre{left:20px;right:20px;top:128px;width:auto;transform:none;font-size:12px;line-height:1.7}
+ .version-terminal{left:20px;top:92px;width:auto}
+ .version-copy{left:20px;right:20px;width:auto;bottom:calc(134px + env(safe-area-inset-bottom))}
+ .version-copy h2{font-size:32px}.version-note{font-size:17px;line-height:1.4;margin-bottom:10px}
+ body.fabric-archive .site-header{pointer-events:none}
+}
+@media(prefers-reduced-motion:reduce){.fabric-lens,.fabric-lens *,.fabric-dial *,.version-stage,.version-layer,.version-copy{transition:none!important;animation:none!important}.version-layer{transform:none}}
+.silk-bar [hidden]{display:none}
+.fabric[data-silk=explore] .silk-hint{opacity:.85}
+.fabric[data-silk=explore] .silk-close:nth-last-child(1){margin-left:0}
+.silk-again[hidden]+.silk-close{margin-left:auto!important}
+@media(max-width:700px){.fabric[data-silk=explore] .silk-hint{display:none}}
+/* On the opening screen “Next · The Curve” already points the way. */
+.ai-rail.at-hero{opacity:0;visibility:hidden}
+.version-layers:has(.is-print.is-in)+.version-shade{background:none}
+
+/* Explore the system: larger type, a page that explains the map, and one line that
+   shows how each chapter hands over to the next. */
+body.exploring-system .loom .loom-tabs{font-size:16px}
+body.exploring-system .loom .loom-modes{font-size:15px}
+.loom small{font-size:12px;letter-spacing:.07em}
+.loom .loom-list,.loom .loom-demo button,.loom .loom-replay,.loom .loom-actions{font-size:15px}
+.loom .loom-title span{font-size:15px}
+.loom details{font-size:14px}.loom-index{font-size:15px}.loom-index em{font-size:12px}
+.loom .loom-demo p{font-size:16px}
+.loom .loom-lead{font:400 21px/1.3 "Bodoni Moda",Georgia,serif;color:#fffaf0;margin-bottom:5px}
+.loom-steps{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:4px clamp(18px,2vw,36px);margin:7px 0 0}
+.loom .loom-list{margin-top:4px}.loom .loom-grid{padding-top:clamp(12px,1.9vh,30px);padding-bottom:0}.loom h3{margin:4px 0 6px}
+.loom-steps div{position:relative}
+.loom-steps dt{font:500 12px/1.5 "Barlow Condensed",Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#e4c282}
+.loom-steps dd{margin:0;font:400 16px/1.35 "Source Sans 3",sans-serif;color:#fff9ee}
+.loom-start{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(20px,3vw,48px);padding:clamp(16px,2.4vh,28px) 0 8px}
+.loom-start figure{display:grid;grid-template-columns:clamp(96px,9.5vw,150px) 1fr;gap:18px;margin:0;align-items:start}
+.loom-start img{width:100%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:50%;box-shadow:0 0 0 1px #f3e2bb59}
+.loom-start h4{margin:2px 0 6px;font:400 25px/1.15 "Bodoni Moda",Georgia,serif;color:#fffaf0}
+.loom-compare h3{margin:0;font:400 30px/1.2 "Bodoni Moda",Georgia,serif}
+.loom-compare label{display:flex;align-items:center;gap:12px;margin-bottom:12px;font:400 16px/1.4 "Source Sans 3",sans-serif;color:#f0cf90}
+.loom-compare select{flex:1;min-height:40px;padding:0 10px;background:#0c1834;color:#fffaf2;border:1px solid #d8b46a80;font:inherit}
+.loom-compare img{aspect-ratio:16/9;object-fit:cover}
+.loom-compare figcaption{font:400 17px/1.4 "Source Sans 3",sans-serif}
+.loom-primer{width:100%;max-width:none;height:100dvh;max-height:none;margin:0;padding:22px 22px 40px;box-sizing:border-box;border:0;background:#0c1834;color:#e0e7f1;font:400 18px/1.5 "Source Sans 3",sans-serif;overscroll-behavior:contain}
+.loom-primer h2{margin:6px 48px 20px 0;font:400 32px/1.12 "Bodoni Moda",Georgia,serif;color:#fffaf0}
+.loom-primer h2~h2{margin-top:44px}
+.loom-primer .loom-start{grid-template-columns:1fr;gap:26px;padding:0}
+.loom-primer .loom-start figure{grid-template-columns:104px 1fr;gap:16px}
+.loom-primer p{margin:0}
+.loom-primer section{padding:20px 0;border-top:1px solid #d8b46a40}
+.loom-primer h3{margin:0 0 6px;font:400 26px/1.2 "Bodoni Moda",Georgia,serif;color:#fffaf0}
+.loom-primer .loom-steps{grid-template-columns:1fr 1fr;justify-content:stretch}.loom-primer .loom-steps div:last-child{grid-column:1/-1}
+.loom-primer .loom-tools{margin-top:12px;color:#d3bd8e;font-size:16px}
+.loom-primer form button{border:0;background:none;color:#ffdf99;font:300 34px/1 Inter,sans-serif;min-width:44px;min-height:44px}
+.loom-primer form:first-child{position:sticky;top:0;float:right;margin:-8px -8px 0 0}
+.loom-primer form .primer-done{margin-top:18px;padding:0 0 4px;border-bottom:1px solid #d8b46a;font:400 18px/1.4 "Source Sans 3",sans-serif}
+@media(max-width:1100px) and (min-width:701px){.loom-start figure{grid-template-columns:1fr}.loom-start img{display:none}}
+@media(max-width:700px),(max-height:500px) and (max-width:960px){
+ body.fabric-material-study .fabric .copy a[href="#woven-method"]{display:inline-flex!important;pointer-events:auto;align-items:center;min-height:44px;margin-left:22px;color:#e8e6df;font:400 17px/1.3 "Source Sans 3",sans-serif}
+}
+@media(max-height:780px) and (min-width:701px){.loom .loom-lead{display:none}.loom-steps{margin-top:6px}}
+.fabric:is([data-silk=explore],[data-silk=after]) .silk-bar::before{content:"";position:absolute;inset:-70px 0 0;z-index:-1;pointer-events:none;background:linear-gradient(#0c183400,#0c1834b3)}
+/* After the opening, the title settles first; the controls follow, one after the other. */
+html:not(.ai-intro) body:not(.silk-shot):not(.fabric-archive) .fabric:not([data-silk=film]):not([data-silk=explore]):not([data-silk=after]) :is(.fabric-lens,.fabric-dial){transition:opacity 1.6s ease .9s,visibility 1.6s .9s}
+html:not(.ai-intro) body:not(.silk-shot):not(.fabric-archive) .fabric:not([data-silk=film]):not([data-silk=explore]):not([data-silk=after]) .fabric-dial{transition-delay:1.7s}
+@media(prefers-reduced-motion:reduce){html body .fabric :is(.fabric-lens,.fabric-dial){transition:none!important}}
+/* The lesson's pictures are places on the live silk. */
+.loom-start [data-view]{cursor:pointer}
+.loom-start img{transition:box-shadow .5s ease}
+.loom-start [data-view]:hover img{box-shadow:0 0 0 1px #f3e2bba6}
+.loom-start .is-here img{box-shadow:0 0 0 1px #0c1834,0 0 0 2.5px #d8b46a}
+body .loom-start .loom-see{display:inline-block;margin:8px 0 0;padding:4px 0;min-height:30px;border:0;background:none;color:#ffdf99;font:400 16px/1.3 "Source Sans 3",sans-serif;cursor:pointer;text-align:left}
+.loom-start .loom-see::after{content:"See it live \2192"}
+.loom-start .loom-see[aria-pressed=true]::after{content:"You are here"}
+.loom-start .loom-see[aria-pressed=true]{color:#d3bd8e}
+.loom-primer .loom-start .loom-see{min-height:44px;margin:2px 0 0;font-size:18px}
+.loom-primer .loom-start .loom-see::after{content:"See it live \2192"}
+.silk-map{transition:opacity .6s ease}
+body.silk-dive .silk-map{opacity:0;visibility:hidden}
+body.exploring-system #woven-method{transition:background-color .8s ease}
+body.fabric-material-study.exploring-system.silk-dive #woven-method{background:#0c1834d9}
+body.exploring-system .lumen-controls{transition:opacity .6s ease}
+body.exploring-system.silk-dive .lumen-controls{opacity:0;visibility:hidden}
+body.exploring-system.silk-dive .fabric .motion-toggle{color:#fffaf0;text-shadow:0 0 10px #0c1834,0 1px 3px #0c1834}
+/* In Motion, The System, The Story: one line, one size, one baseline. */
+@media(min-width:701px){
+ body.fabric-next .fabric .copy>:is(.silk-play,a[href="#woven-method"],a.story-link){display:inline-flex;align-items:center;gap:10px;min-height:44px;box-sizing:border-box;margin:0 28px 0 0;padding:9px 0 8px;font:500 16px/1.5 Inter,sans-serif;vertical-align:top}
+}
+@media(min-width:701px) and (max-width:1000px){
+ body.fabric-next .fabric .copy>:is(.silk-play,a[href="#woven-method"],a.story-link){margin-right:20px}
+ body.fabric-next .fabric .ai-next,body.fabric-next .ai-next{left:62%}
+}
+@media(max-width:700px){
+ body.fabric-material-study.fabric-next .fabric .copy>:is(.silk-play,a[href="#woven-method"]){font:500 15px/1.3 Inter,sans-serif;padding:9px 0 8px;box-sizing:border-box;min-height:44px;vertical-align:top}
+}
+/* One ivory for all three; gold stays for the line, the play mark and the arrow. */
+body.fabric-material-study.fabric-next .fabric .copy>:is(.silk-play,a[href="#woven-method"],a.story-link){color:#fffdf8}
+body.fabric-next .fabric .copy>.silk-play::before{border-left-color:#d8b46a}
+body.fabric-material-study.fabric-next .fabric .copy>:is(.silk-play,a[href="#woven-method"],a.story-link):hover{color:#ffe3ac}
+@media(min-width:701px){body.fabric-next .fabric .copy>:is(.silk-play,a[href="#woven-method"],a.story-link){border-bottom:1px solid #c6a153}}
