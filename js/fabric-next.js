@@ -2020,7 +2020,7 @@ function mount(T,OrbitControls){
   function inviteSeen(){try{return sessionStorage.getItem('osl-fabric-invite')==='1';}catch{return false;}}
   function showInvite(delay=600){
     if(inviteShown||inviteSeen())return;inviteShown=true;
-    setTimeout(()=>{if(!invite.classList.contains('is-leaving'))invite.classList.add('is-visible');},delay);
+    setTimeout(()=>{if(!invite.classList.contains('is-leaving')){invite.classList.add('is-visible');setTimeout(dismissInvite,6500);}},delay);
   }
   function dismissInvite(){
     if(invite.classList.contains('is-leaving'))return;

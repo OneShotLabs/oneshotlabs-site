@@ -3,7 +3,6 @@
 .fabric-lens{--photo:50px;position:absolute;right:5vw;top:max(128px,15.5vh);z-index:8;display:grid;justify-items:center;gap:16px;width:62px;transition:opacity .9s ease,visibility .9s}
 .fabric-lens button{display:block;padding:0;border:0;background:none;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .fabric-lens img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover;background:#16264a;pointer-events:none}
-.lens-name{margin:0;font:500 12px/1.2 "Barlow Condensed",Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase;white-space:nowrap;color:#ebce94;text-shadow:0 1px 4px #061228}
 .lens-track{--at:0;position:relative;display:grid;gap:18px;touch-action:none}
 .lens-line{position:absolute;left:50%;top:calc(var(--photo)/2);bottom:calc(var(--photo)/2);width:1px;background:#d8b46a70}
 .lens-track button{position:relative;width:var(--photo);height:var(--photo);box-shadow:0 0 0 1px #f3e2bb59,0 6px 18px #04091899;transition:box-shadow .5s,transform .5s}
@@ -15,7 +14,7 @@
 .lens-track:has(button[aria-pressed=true]) .lens-bead:not(:focus-visible):not(:active){opacity:0}
 .lens-bead:focus-visible::after{outline:1px solid #ffdf99;outline-offset:5px}
 .is-sliding .lens-bead{cursor:grabbing}
-.fabric-lens .silk-lights{position:relative;display:grid;justify-items:center;gap:10px;padding-top:18px;opacity:1;visibility:visible}
+.fabric-lens .silk-lights{position:relative;display:grid;justify-items:center;gap:10px;padding-top:18px;visibility:inherit}
 .fabric-lens .silk-lights::before{content:"";position:absolute;top:0;left:50%;width:26px;height:1px;margin-left:-13px;background:#d8b46a70}
 .fabric-lens .silk-lights button{position:relative;width:32px;height:32px;box-shadow:0 0 0 1px #f3e2bb59;transition:box-shadow .5s}
 .fabric-lens .silk-lights button::after{content:"";position:absolute;inset:-6px}
@@ -24,8 +23,6 @@
 .fabric-lens :is(button,.lens-bead):focus-visible,.fabric-dial :focus-visible,.version-stage :focus-visible{outline:1px solid #ffdf99;outline-offset:5px}
 .fabric[data-silk=film] .fabric-lens,.ai-intro .fabric-lens,.exploring-system .fabric-lens,.fabric-archive .fabric-lens{opacity:0;visibility:hidden;pointer-events:none}
 .fabric[data-silk=after] .fabric-lens{transition-delay:1.6s}
-.fabric[data-silk=explore] .lens-name,.fabric[data-silk=after] .lens-name{opacity:0}
-.lens-name{transition:opacity .6s}
 
 .silk-motion{pointer-events:auto;display:flex;align-items:center;gap:12px;color:#e8e6df;text-shadow:0 1px 10px #0a1532,0 0 2px #0a1532;transition:opacity .8s}
 .silk-motion input{--fill:50%;appearance:none;-webkit-appearance:none;width:clamp(90px,11vw,150px);height:28px;margin:0;background:none;cursor:pointer;outline-offset:4px}
@@ -84,15 +81,13 @@
 .version-links :is(a,button){padding:0 0 4px;min-height:40px;display:inline-flex;align-items:center;border:0;border-bottom:1px solid #d8b46a;background:none;color:inherit;font:400 16px/1.3 "Source Sans 3",sans-serif;text-decoration:none;cursor:pointer}
 .version-links button{color:#ffdf99}
 .fabric-archive .dial-label{display:none}
-body.fabric-archive :is(.fabric .copy,.lumen-invite,.ai-next,.ai-rail,.fabric .motion-toggle){opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+body.fabric-archive :is(.fabric .copy,.lumen-invite,.ai-next,.ai-rail){opacity:0!important;visibility:hidden!important;pointer-events:none!important}
 
 @media(max-width:1040px){.dial-label{display:none}}
 @media(max-height:720px) and (min-width:701px){.fabric-lens{--photo:40px;top:112px;gap:10px}.lens-track{gap:12px}.fabric-lens .silk-lights{gap:7px;padding-top:12px}.fabric-lens .silk-lights button{width:26px;height:26px}.dial{width:88px;height:88px}}
 @media(max-width:700px),(max-height:500px) and (max-width:960px){
  .fabric-lens{--photo:44px;right:16px;top:112px;width:auto;gap:12px}
- .fabric-lens .lens-name{display:none}
  .lens-track{gap:12px}
- .fabric:not([data-silk]) .silk-lights,.fabric[data-silk=""] .silk-lights{display:none}
  .fabric-lens .silk-lights{gap:8px;padding-top:14px}
  .fabric-dial{right:auto;left:14px;top:112px;bottom:auto}
  .dial{width:72px;height:72px}.dial-step,.dial-label{display:none}
@@ -162,10 +157,6 @@ body.exploring-system .loom .loom-modes{font-size:15px}
 }
 @media(max-height:780px) and (min-width:701px){.loom .loom-lead{display:none}.loom-steps{margin-top:6px}}
 .fabric:is([data-silk=explore],[data-silk=after]) .silk-bar::before{content:"";position:absolute;inset:-70px 0 0;z-index:-1;pointer-events:none;background:linear-gradient(#0c183400,#0c1834b3)}
-/* After the opening, the title settles first; the controls follow, one after the other. */
-html:not(.ai-intro) body:not(.silk-shot):not(.fabric-archive) .fabric:not([data-silk=film]):not([data-silk=explore]):not([data-silk=after]) :is(.fabric-lens,.fabric-dial){transition:opacity 1.6s ease .9s,visibility 1.6s .9s}
-html:not(.ai-intro) body:not(.silk-shot):not(.fabric-archive) .fabric:not([data-silk=film]):not([data-silk=explore]):not([data-silk=after]) .fabric-dial{transition-delay:1.7s}
-@media(prefers-reduced-motion:reduce){html body .fabric :is(.fabric-lens,.fabric-dial){transition:none!important}}
 /* The lesson's pictures are places on the live silk. */
 .loom-start [data-view]{cursor:pointer}
 .loom-start img{transition:box-shadow .5s ease}
@@ -200,3 +191,81 @@ body.fabric-material-study.fabric-next .fabric .copy>:is(.silk-play,a[href="#wov
 body.fabric-next .fabric .copy>.silk-play::before{border-left-color:#d8b46a}
 body.fabric-material-study.fabric-next .fabric .copy>:is(.silk-play,a[href="#woven-method"],a.story-link):hover{color:#ffe3ac}
 @media(min-width:701px){body.fabric-next .fabric .copy>:is(.silk-play,a[href="#woven-method"],a.story-link){border-bottom:1px solid #c6a153}}
+
+/* ── The calm first screen ───────────────────────────────────────────────
+   At rest: the silk, the title, three links, one photograph and one line.
+   Close up: the photographs and the lights. Dial open: the versions. */
+.fabric-lens{top:auto;bottom:clamp(96px,13vh,124px);opacity:0;visibility:hidden}
+.fabric:is([data-silk=explore],[data-silk=after]) .fabric-lens{opacity:1;visibility:visible}
+.exploring-system .fabric .fabric-lens,.fabric-archive .fabric .fabric-lens{opacity:0;visibility:hidden}
+/* The photographs unfold from where the first one was, the nearest first. */
+.lens-track button,.fabric-lens .silk-lights{translate:0 26px;opacity:0;transition:translate .5s ease,opacity .4s ease,box-shadow .5s,transform .5s}
+.fabric:is([data-silk=explore],[data-silk=after]) :is(.lens-track button,.silk-lights){translate:0;opacity:1;transition:translate 1.1s cubic-bezier(.16,.76,.18,1) var(--wait,0s),opacity .9s ease var(--wait,0s),box-shadow .5s,transform .5s}
+.fabric-lens [data-stop="2"]{--wait:.1s}.fabric-lens [data-stop="1"]{--wait:.2s}.fabric-lens [data-stop="0"]{--wait:.3s}.fabric-lens .silk-lights{--wait:.5s}
+.lens-line{opacity:0;transition:opacity .9s ease .5s}.fabric:is([data-silk=explore],[data-silk=after]) .lens-line{opacity:1}
+
+.lens-enter,.dial-open{position:absolute;right:5vw;z-index:9;padding:0;border:0;background:none;color:#fffdf8;cursor:pointer;-webkit-tap-highlight-color:transparent;text-shadow:0 1px 4px #061228,0 0 14px #081933}
+.lens-enter{bottom:82px;display:flex;align-items:center;gap:16px;font:500 16px/1.3 Inter,sans-serif}
+.lens-enter img{display:block;width:62px;height:62px;border-radius:50%;object-fit:cover;background:#16264a;box-shadow:0 0 0 3px #0c1834,0 0 0 4px #d8b46a,0 8px 22px #04091880;transition:box-shadow .5s,transform .7s cubic-bezier(.16,.76,.18,1)}
+.lens-enter:hover{color:#ffe3ac}.lens-enter:hover img{transform:scale(1.06);box-shadow:0 0 0 3px #0c1834,0 0 0 4px #ffe3ac,0 8px 22px #04091880}
+.dial-open{bottom:22px;min-height:44px;font:400 15px/1.3 "Source Sans 3",sans-serif;color:#d5dcea}
+.dial-open:hover{color:#fff}
+:is(.lens-enter,.dial-open):focus-visible{outline:1px solid #ffdf99;outline-offset:6px}
+.lens-enter,.dial-open{transition:opacity .9s ease,color .3s}
+/* They leave when the page is busy with something else. */
+.ai-intro :is(.lens-enter,.dial-open),.exploring-system :is(.lens-enter,.dial-open),.silk-shot :is(.lens-enter,.dial-open),.fabric-archive :is(.lens-enter,.dial-open),.dial-is-open .lens-enter{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .6s ease,visibility .6s}
+.fabric-dial{bottom:78px;opacity:0;visibility:hidden}
+.fabric.dial-is-open .fabric-dial{opacity:1;visibility:visible;transition:opacity .9s ease}
+.silk-shot .fabric .fabric-dial,.ai-intro .fabric .fabric-dial{opacity:0;visibility:hidden}
+
+/* Sound and Pause: two small matching controls, reachable beneath the header's fade. */
+body.fabric-next .site-header{pointer-events:none}body.fabric-next .site-header :is(a,button,nav.open){pointer-events:auto}
+body.fabric-material-study:not(.exploring-system) .fabric button.motion-toggle{--word:"Pause";position:absolute;z-index:9;inset:auto;top:76px;right:calc(max(18px,3.5vw) + 112px);bottom:auto;left:auto;display:flex;align-items:center;gap:0;min-width:0;min-height:34px;padding:5px 9px;border:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;font-size:0;color:#e5d8b9;text-shadow:0 1px 6px #020715}
+body.fabric-material-study .fabric[data-motion=paused] button.motion-toggle{--word:"Play"}
+body.fabric-material-study:not(.exploring-system) .fabric button.motion-toggle::before{content:"";margin-right:10px;width:3px;height:10px;border:solid #c6a153;border-width:0 2px}
+body.fabric-material-study:not(.exploring-system) .fabric[data-motion=paused] button.motion-toggle::before{width:0;height:0;border:5px solid transparent;border-left:8px solid #c6a153;border-right:0}
+body.fabric-material-study:not(.exploring-system) .fabric button.motion-toggle::after{content:var(--word);content:var(--word) / "";font:500 11px/1.4 "Barlow Condensed",Arial,sans-serif;letter-spacing:.15em;text-transform:uppercase}
+body.fabric-material-study .fabric button.motion-toggle[hidden]{display:none}
+
+/* The light: three pearls on a level gold thread that leads to Version 10. Each name shows on hover, on focus, and briefly after a tap. */
+.light-beads{--gap:44px;position:absolute;z-index:9;display:flex;right:calc(5vw + 74px);bottom:22px;transition:opacity .9s ease}
+.light-beads::before{content:"";position:absolute;top:50%;left:-14px;right:-10px;height:1px;margin-top:-.5px;background:linear-gradient(90deg,#d8b46a00,#d8b46a8c 30%,#d8b46a8c)}
+.light-beads button{position:relative;display:grid;place-items:center;width:var(--gap);height:44px;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.light-beads i{width:11px;height:11px;border-radius:50%;background:var(--silk);box-shadow:0 0 0 3px #0c1834,0 2px 8px #04091899;transition:box-shadow .6s ease,transform .6s cubic-bezier(.16,.76,.18,1)}
+.light-beads [data-bead=Blue]{--silk:radial-gradient(circle at 34% 28%,#eaf1fd,#a9bfe3 38%,#5f7fb5 78%,#8aa5d4);--glow:#7fa6ea66}
+.light-beads [data-bead=Moon]{--silk:radial-gradient(circle at 34% 28%,#fffdf8,#e4e6ea 42%,#a9b1c0 80%,#ccd2dc);--glow:#e6ecf866}
+.light-beads [data-bead=Gold]{--silk:radial-gradient(circle at 34% 28%,#fff6e0,#e6c88f 40%,#b08a4c 80%,#d2ae70);--glow:#ffc86a66}
+.light-beads [aria-pressed=true] i{box-shadow:0 0 0 3px #0c1834,0 0 0 4px #ffdf99,0 0 18px 4px var(--glow)}
+.light-beads button:focus-visible{outline:0}.light-beads button:focus-visible i{outline:1px solid #ffdf99;outline-offset:7px}
+.light-beads span{position:absolute;left:50%;bottom:36px;translate:-50% 5px;opacity:0;white-space:nowrap;pointer-events:none;font:400 15px/1.3 "Source Sans 3",sans-serif;color:#fffdf8;text-shadow:0 1px 4px #061228,0 0 14px #081933;transition:opacity .4s ease,translate .6s cubic-bezier(.16,.76,.18,1)}
+.light-beads:not(:hover) button:focus-visible span,.light-beads .is-named span{opacity:1;translate:-50% 0}
+@media(hover:hover){.light-beads button:hover i{transform:scale(1.2)}.light-beads button:hover span{opacity:1;translate:-50% 0}.light-beads:hover button:not(:hover) span{opacity:0}}
+:is(.ai-intro,.exploring-system,.silk-shot,.fabric-archive) .light-beads,.dial-is-open .light-beads{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .6s ease,visibility .6s}
+
+@media(max-height:720px) and (min-width:701px){.fabric-lens{bottom:84px}.lens-enter img{width:52px;height:52px}}
+@media(min-width:701px) and (max-width:1000px){.light-beads{--gap:36px}}
+@media(max-width:700px),(max-height:500px) and (max-width:960px){
+ .fabric-lens{top:112px;bottom:auto}
+ .lens-enter{right:14px;bottom:calc(var(--foot,12px) + 22.5svh);flex-direction:column-reverse;gap:9px;font-size:13px}
+ .lens-enter img{width:54px;height:54px}
+ /* The foot of a phone holds the page's own arrow, so the row sits centered above the title. */
+ .light-beads{right:auto;left:50%;translate:-50% 0;bottom:calc(65px + 24.9svh)}
+ .light-beads::before{left:-22px;right:-22px;background:linear-gradient(90deg,#d8b46a00,#d8b46a8c 30%,#d8b46a8c 70%,#d8b46a00)}
+ .dial-open{right:max(6vw,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));font-size:14px;color:#d9dfec}
+ body.fabric-material-study:not(.exploring-system) .fabric button.motion-toggle{top:66px;right:112px;min-height:38px}
+ body.fabric-material-study:not(.exploring-system) .fabric button.motion-toggle::after{font-size:10px}
+ /* On a phone the open dial takes the title's place, as it does for earlier versions. */
+ .fabric .copy{transition:opacity .6s ease,visibility .6s}
+ .fabric.dial-is-open .copy{opacity:0;visibility:hidden}
+ .fabric.dial-is-open .copy *{pointer-events:none!important}
+ .dial-is-open .fabric-dial{left:50%;right:auto;top:auto;bottom:calc(64px + env(safe-area-inset-bottom));transform:translateX(-50%);flex-direction:column;gap:14px}
+ .dial-is-open .dial{width:92px;height:92px}
+ .dial-is-open .dial-step{display:block}
+ .dial-is-open .dial-label{display:block;text-align:center;white-space:nowrap}
+ .fabric-archive .dial-is-open .dial-label{display:none}
+ .fabric-archive .dial-is-open .fabric-dial{bottom:calc(22px + env(safe-area-inset-bottom))}
+}
+/* Held sideways, a phone has the room beside Version 10. */
+@media(max-height:500px) and (max-width:960px) and (orientation:landscape){.light-beads{left:auto;right:calc(max(6vw,env(safe-area-inset-right)) + 74px);translate:none;bottom:max(12px,env(safe-area-inset-bottom))}
+ .fabric-lens .silk-lights{position:absolute;right:calc(100% + 20px);bottom:0;padding:0}.fabric-lens .silk-lights::before{display:none}}
+@media(prefers-reduced-motion:reduce){html body .fabric :is(.fabric-lens,.fabric-lens *,.fabric-dial,.lens-enter,.lens-enter *,.light-beads,.light-beads *,.dial-open,.copy){transition:none!important}}
