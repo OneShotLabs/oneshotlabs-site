@@ -1,0 +1,27 @@
+/* Opening splash: "The Line". The gold rule under "hustle." travels up to
+   become the underline of the header wordmark, while the navy field folds up
+   into the navy header. Timing lives in js/homepage-intro.js. */
+.splash { position:fixed; inset:0; z-index:9999; overflow:hidden; cursor:pointer; }
+html.no-splash .splash { display:none; }
+.splash.is-leaving { pointer-events:none; }
+
+.splash-field { position:absolute; inset:0; display:grid; place-items:center; background:var(--header-navy); }
+.splash-light { position:absolute; inset:0; opacity:0; background:
+  radial-gradient(ellipse 62% 58% at 50% 44%, rgba(86,124,178,.34), rgba(60,92,140,.12) 52%, transparent 78%),
+  radial-gradient(ellipse 95% 95% at 50% 46%, transparent 42%, rgba(8,15,30,.62) 100%); }
+
+.splash-quote { position:relative; margin:0; padding:0 24px; text-align:center; color:var(--oneshot-cream);
+  font:italic 400 clamp(1.5rem,3vw,3.25rem)/1.36 "Spectral","Cormorant Garamond",Georgia,serif; letter-spacing:.002em; }
+.splash-clause { display:block; opacity:0; }
+.splash-clause span { display:inline-block; }
+.splash-hustle { display:inline-block; opacity:0; margin-top:.1em; color:var(--oneshot-cream);
+  font:600 clamp(3.75rem,8.4vw,9.25rem)/1.08 var(--font-header); letter-spacing:-.02em; }
+
+/* Built at the header underline's own size, then scaled up to sit beneath
+   "hustle.", so it lands on the wordmark at exactly the right weight. */
+.splash-line { position:absolute; left:0; top:0; height:2.3px; opacity:0; overflow:hidden;
+  transform-origin:0 0; background:var(--oneshot-president-gold); }
+.splash-line i { position:absolute; inset:0; transform:translateX(-101%);
+  background:linear-gradient(90deg,transparent 20%,rgba(255,253,248,1) 50%,transparent 80%); }
+.splash-glint { position:absolute; left:-90px; top:-9px; width:180px; height:18px; opacity:0;
+  background:radial-gradient(ellipse 50% 50%,rgba(255,240,195,.8),rgba(224,194,118,.3) 38%,transparent 72%); }
