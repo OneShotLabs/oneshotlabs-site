@@ -372,6 +372,12 @@ status = 200
 force = false
 
 [[redirects]]
+from = "/musings/the-year-everything-came-within-reach"
+to = "/musings/the-year-everything-came-within-reach/index.html"
+status = 200
+force = false
+
+[[redirects]]
 from = "/musings/:slug"
 to = "/post.html?slug=:slug"
 status = 200

@@ -214,3 +214,9 @@ main.ml.ml-head-run #evolutions,main.ml.ml-head-run #studio{padding-top:40px}
 @media (max-width:600px){
   main.ml.ml-head-run #evolutions,main.ml.ml-head-run #studio{padding-top:32px}
 }
+
+/* Three Perspectives, including the 2026 year-end essay. */
+@media(min-width:901px){main.ml #perspectives .story{padding-top:0;border-top:none}main.ml #perspectives .stories{grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,2.6vw,42px)}main.ml #perspectives .story h3{font-size:clamp(24px,2.1vw,30px)!important}}
+@media(max-width:900px){main.ml #perspectives .stories{grid-template-columns:minmax(0,1fr);max-width:620px;margin-inline:auto}}
+main.ml #perspectives .story>.perspective-figure{padding:0!important;align-self:start}main.ml #perspectives #lead .image-link{background:#fdf8ef}
+main.ml #perspectives #lead .image-link img{object-fit:contain}
