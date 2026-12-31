@@ -85,6 +85,12 @@ function renderPostContent(post, bodyHtml) {
       : `<img src="${cover}" alt="${coverAlt}">`;
   const isEditorial = post.coverTreatment === "editorial";
   const coverTreatment = isEditorial ? " post-monument-photo--editorial" : "";
+  const showContents = post.tableOfContents !== "false";
+  if (!showContents) {
+    // Preserve the existing musings-static.js fragment URLs even before JS runs.
+    let section = 0;
+    bodyHtml = bodyHtml.replace(/<h2>/g, () => `<h2 id="section-${++section}">`);
+  }
   const dropCapClass = post.dropCap ? "" : " post-body-content--no-drop-cap";
   const tagLabel = post.tags.map((tag) => tag.charAt(0).toUpperCase() + tag.slice(1)).join(" & ");
   const titleTags = isEditorial && post.tags.length
@@ -115,7 +121,7 @@ function renderPostContent(post, bodyHtml) {
         </div>
       </aside>`}
       <article class="post-article-copy">
-        <div id="post-toc"></div>
+        ${showContents ? '<div id="post-toc"></div>' : ""}
         <div id="post-body" class="post-body-content${dropCapClass}">${bodyHtml}</div>
       </article>
     </section>

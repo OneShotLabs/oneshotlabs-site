@@ -8,6 +8,7 @@ cover: /assets/editorial/the-year-everything-came-within-reach-hero.png
 coverAlt: A person pauses to think while four mechanical arms hold a pencil, a movie camera, a paintbrush and a wrench.
 coverTreatment: editorial
 dropCap: false
+tableOfContents: false
 socialImage: /assets/editorial/the-year-everything-came-within-reach-social.png
 socialDescription: Five observations about AI, ambition and what’s worth reaching for in 2027.
 socialAlt: A person pauses to think while four mechanical arms hold a pencil, a movie camera, a paintbrush and a wrench.
