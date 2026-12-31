@@ -33,6 +33,7 @@
     titleEl.textContent = d.filmTitle || '';
     lineEl.textContent = d.filmLine || '';
     linkEl.href = d.filmHref || '/musings';
+    dialog.classList.toggle('film-dialog--portrait', d.filmOrientation === 'portrait');
     video.poster = d.filmPoster || '';
     video.src = d.filmSrc;
     reel?.pause();

@@ -8,6 +8,7 @@ const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 
 const published = [
   'the-year-everything-came-within-reach',
+  'a-new-target',
   'the-christmas-recital',
   'one-shot-lines',
   'the-turn',

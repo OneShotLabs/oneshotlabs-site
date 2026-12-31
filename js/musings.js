@@ -122,6 +122,8 @@ async function loadAllPosts() {
         videoCover: meta.videoCover || "",
         format: meta.format || "",
         runtime: meta.runtime || "",
+        orientation: meta.orientation || "",
+        videoPoster: meta.videoPoster || "",
         coverTreatment: meta.coverTreatment || "",
         dropCap: meta.dropCap !== "false",
         socialImage: meta.socialImage || "",
@@ -404,7 +406,7 @@ async function initPostPage() {
     : post.youtube
       ? `<iframe class="post-monument-youtube" src="${post.youtube}" title="Why Netflix is betting on systems thinkers, with Elizabeth Stone on Lenny’s Podcast" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>`
     : post.video
-      ? `<video class="post-monument-video" controls playsinline preload="metadata" poster="${cover}" aria-label="${coverAlt}"><source src="${post.video}" type="video/mp4">Your browser does not support embedded video.</video>`
+      ? `<video class="post-monument-video" controls playsinline${post.orientation === "portrait" ? ' data-orientation="portrait"' : ""} preload="metadata" poster="${post.videoPoster || cover}" aria-label="${coverAlt}"><source src="${post.video}" type="video/mp4">Your browser does not support embedded video.</video>`
       : `<img src="${cover}" alt="${coverAlt}">`;
   const isEditorial = post.coverTreatment === "editorial";
   const coverTreatment = isEditorial ? " post-monument-photo--editorial" : "";

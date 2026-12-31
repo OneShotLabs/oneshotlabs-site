@@ -2217,6 +2217,12 @@ a.post-title-link:active {
   display: block;
 }
 
+/* Vertical films keep their own shape instead of being cropped to 16:9. */
+.post-monument-photo--editorial .post-monument-video[data-orientation="portrait"] {
+  width: min(100%, 400px, calc(78vh * 9 / 16));
+  aspect-ratio: 9 / 16;
+}
+
 .post-monument-youtube {
   display: block;
   border: 0;

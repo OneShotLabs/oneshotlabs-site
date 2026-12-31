@@ -33,4 +33,9 @@
 .film-dialog-close::after{transform:translate(-50%,-50%) rotate(-45deg)}
 .film-dialog-close:hover{background:var(--gold,#c6a153);color:#1d2f4e}
 @media(max-width:600px){.film-dialog{width:100vw;max-height:100vh}.film-dialog-bar{flex-direction:column;align-items:flex-start;gap:12px;padding:14px 16px 18px}.film-dialog-title{font-size:23px}}
+/* vertical films: a phone-shaped player that always fits the screen with its caption */
+.film-dialog--portrait{width:min(94vw,440px,calc((100dvh - 210px)*9/16));min-width:min(94vw,300px)}
+.film-dialog--portrait video{aspect-ratio:9/16;max-height:calc(100dvh - 210px)}
+.film-dialog--portrait .film-dialog-bar{flex-direction:column;align-items:flex-start;gap:12px;padding:14px 16px 18px}
+.film-dialog--portrait .film-dialog-title{font-size:23px}
 @media(prefers-reduced-motion:reduce){#studio .film-badge{transition:none}}
